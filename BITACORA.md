@@ -30,3 +30,20 @@
 - Se crea `CAMBIOS.md` como plantilla de "qué funciona hoy" para lectores sin conocimientos técnicos; la sección de cambios recientes se rellena cuando haya cambios reales que contar.
 - `desechables/` se añade al `.gitignore`: su contenido no se versiona y la carpeta se puede borrar entera de una vez.
 - Los demás pasos de esta ronda añadirán sus entradas a esta bitácora (scripts, documentación y seguridad).
+
+### 2026-12-01 — Scripts arrancar, parar y publicar
+
+**Lo que pidió el usuario:**
+
+> Si hay que arrancar algo, quiero dos scripts que se llamen arrancar y parar y que lo hagan de un modo seguro: que no fallen si ya estaba arrancado o parado, que no dejen procesos colgados y que al arrancar me digan dónde queda la aplicación. tengamos un script para git para crear un tag versionado y mezclar a produccion.
+
+**Lo que decidimos:**
+
+- Los tres scripts son `.bat` en la raíz para poder hacer doble clic: los `.ps1` no se pueden ejecutar porque la política de PowerShell está en Restricted.
+- Todos los comandos de npm se escriben `npm.cmd`: en PowerShell, `npm` resuelve a `npm.ps1`, que está bloqueado. Se aprovecha y se corrige el `npm install` del `README.md` por `npm.cmd install` en este mismo commit.
+- Puerto **8080**, el mismo que indica el README, y los logs del servidor en `logs/servidor.log` (carpeta ya ignorada por git).
+- `arrancar.bat` es idempotente: si ya hay algo escuchando en 8080 imprime *"Ya estaba arrancado"* con la URL y sale con código 0; si no, lanza el servidor en segundo plano, espera hasta 60 segundos y, si no levanta, dice dónde está el log. Al acabar imprime `http://localhost:8080` y `http://localhost:8080/admin.html`.
+- `parar.bat` solo mata el árbol de procesos del PID que escucha en el puerto 8080 y solo si su línea de comandos contiene `lqty` o `webpack`; si el proceso es de otro programa, avisa y no mata nada. Nunca se mata todo `node`, para no tumbar trabajo ajeno de la máquina. Si ya estaba parado, sale con código 0.
+- `publicar.bat` sube el número de patch de `package.json` (1.0.0 → 1.0.1), crea el tag anotado `vX.Y.Z`, mezcla `dev` en `main` y pide confirmación antes del push: si se responde que no, todo queda local (main, dev y el tag) pendiente de subir.
+- Antes de tocar nada, `publicar.bat` sincroniza con GitHub (`git fetch`) y comprueba la divergencia entre `origin/main` y `dev`. Si ambos lados tienen commits propios, imprime el aviso en español y sale sin mezclar ni subir nada: la reconciliación la hace el usuario a mano.
+- El script nunca hace push sin preguntar, no escribe claves ni contraseñas y no borra nada.

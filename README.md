@@ -23,7 +23,7 @@
 
 Haz doble clic en **`arrancar.bat`** (está en la raíz del proyecto) y espera a que abra la web en el navegador en `http://localhost:8080`.
 
-La primera vez que se trabaja en el proyecto hay que instalar las dependencias con `npm install`.
+La primera vez que se trabaja en el proyecto hay que instalar las dependencias con `npm.cmd install`.
 
 ## Documentación
 
