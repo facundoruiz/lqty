@@ -2,53 +2,34 @@
 <p align="center">
    <img src="src/img/logo.png" alt="La que tomo Yo! Logo" width="200">
 </p>
-**La que tomo Yo!** es una plataforma web que ofrece un catálogo de hierbas y mezclas naturales, diseñada para brindar información educativa y mejorar el bienestar natural.
 
-## Características
+**La que tomo Yo!** es una web de hierbas y mezclas naturales. Su propósito es ofrecer un catálogo con información educativa sobre cada hierba y mezcla, para mejorar el bienestar natural de quien la visita.
 
-- **Catálogo de productos:** Una variedad de mezclas y hierbas naturales mostradas dinámicamente desde Firebase.
-- **Fichas informativas:** Información detallada sobre hierbas y mezclas, con capacidad de expandir más contenido.
-- **Interfaz moderna y responsiva:** Diseñada con HTML, CSS y JavaScript.
-- **Flexible y extendible:** Configuración simplificada mediante Webpack y Firebase.
+## Qué es y para qué sirve
+
+- **Catálogo público:** una variedad de mezclas y hierbas naturales que se muestran de forma dinámica desde Firebase.
+- **Fichas informativas:** información detallada sobre cada hierba o mezcla, con contenido que se puede desplegar para leer más.
+- **Blog:** artículos para complementar el catálogo.
+- **Panel de administración:** zona privada para gestionar los productos, el contenido y los pedidos.
+- **Interfaz moderna y responsiva**, diseñada con HTML, CSS y JavaScript.
 
 ## Tecnologías utilizadas
 
-- **Frontend:** HTML, CSS (incluyendo Bootstrap Icons) y JavaScript.
-- **Backend:** Firebase para autenticación y almacenamiento de datos.
-- **Herramientas de construcción:** Webpack para empaquetar y optimizar los recursos.
+- **Frontend:** HTML, CSS (con Bootstrap Icons) y JavaScript.
+- **Datos y usuarios:** Firebase (Firestore guarda los datos y Firebase Auth protege el panel de administración).
+- **Construcción:** Webpack, que empaqueta y optimiza los archivos del sitio.
 
-## Configuración inicial
+## Cómo se arranca
 
-1. Clona este repositorio:
-   ```bash
-   git clone https://github.com/facundoruiz/lqty.git
-   cd lqty
-   ```
+Haz doble clic en **`arrancar.bat`** (está en la raíz del proyecto) y espera a que abra la web en el navegador en `http://localhost:8080`.
 
-2. Instala las dependencias:
-   ```bash
-   npm install
-   ```
+La primera vez que se trabaja en el proyecto hay que instalar las dependencias con `npm install`.
 
-3. Configura las variables de entorno necesarias en un archivo `.env`:
-   ```env
-   FIREBASE_API_KEY=tu_api_key
-   FIREBASE_AUTH_DOMAIN=tu_auth_domain
-   FIREBASE_PROJECT_ID=tu_project_id
-   FIREBASE_STORAGE_BUCKET=tu_storage_bucket
-   FIREBASE_MESSAGING_SENDER_ID=tu_sender_id
-   FIREBASE_APP_ID=tu_app_id
-   ```
+## Documentación
 
-4. Compila y lanza el servidor de desarrollo:
-   ```bash
-   npm run start
-   ```
-
-## Uso
-
-- Navega a `http://localhost:8080` para ver el catálogo de hierbas y mezclas.
-- Explora las secciones como "Mezclas/Hierbas" y "Fichas".
+- **[BITACORA.md](BITACORA.md)** — registro de las peticiones hechas y de las decisiones tomadas, con sus motivos.
+- **[CAMBIOS.md](CAMBIOS.md)** — qué es la web, qué se puede hacer hoy y qué queda pendiente, en lenguaje llano.
+- **[DOCUMENTATION-INDEX.md](DOCUMENTATION-INDEX.md)** — índice del resto de documentos del proyecto.
 
 ## Contribuir
 
