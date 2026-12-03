@@ -14,6 +14,21 @@ const imageInput = () => document.getElementById('blog-image-file');
 const galleryInput = () => document.getElementById('blog-gallery-files');
 const galleryPreview = () => document.getElementById('blog-gallery-preview');
 
+// Función para eliminar la imagen principal
+const clearMainImage = () => {
+  const preview = imagePreview();
+  const form = formEl();
+  const hiddenField = form?.querySelector('[name="image_base64"]');
+  const input = imageInput();
+  
+  if (preview) {
+    preview.style.backgroundImage = '';
+    preview.textContent = 'Sin imagen seleccionada';
+  }
+  if (hiddenField) hiddenField.value = '';
+  if (input) input.value = '';
+};
+
 const resetForm = () => {
   const form = formEl();
   if (!form) return;
@@ -26,6 +41,9 @@ const resetForm = () => {
     imagePreview().style.backgroundImage = '';
     imagePreview().textContent = 'Sin imagen seleccionada';
   }
+  // Limpiar campo oculto de imagen
+  const hiddenField = form.querySelector('[name="image_base64"]');
+  if (hiddenField) hiddenField.value = '';
   if (formTitle()) formTitle().textContent = 'Crear blog';
 };
 
@@ -68,6 +86,13 @@ const populateForm = (blog) => {
   form.querySelector('[name="excerpt"]').value = blog.excerpt || '';
   form.querySelector('[name="publish"]').checked = blog.status === 'published';
   form.querySelector('[name="featured"]').checked = Boolean(blog.featured);
+  
+  // Campos de stock
+  form.querySelector('[name="stock"]').value = blog.stock || 0;
+  form.querySelector('[name="stock_unit"]').value = blog.stock_unit || 'gramos';
+  form.querySelector('[name="cantidad_minima"]').value = blog.cantidad_minima || 0;
+  form.querySelector('[name="disponible"]').checked = blog.disponible !== false;
+
   setEditorContent('[data-editor="blog-content"]', blog.content || '');
 
   const imageBase64 = blog.image_path || '';
@@ -122,6 +147,26 @@ const setupImageInput = () => {
   if (!input || !preview) return;
 
   preview.textContent = 'Sin imagen seleccionada';
+  
+  // Agregar botón para eliminar imagen principal
+  let clearBtn = preview.parentElement?.querySelector('.image-clear-btn');
+  if (!clearBtn) {
+    clearBtn = document.createElement('button');
+    clearBtn.className = 'image-clear-btn';
+    clearBtn.type = 'button';
+    clearBtn.textContent = '×';
+    clearBtn.title = 'Eliminar imagen';
+    clearBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      clearMainImage();
+    });
+    // Insertar después del preview
+    if (preview.parentElement) {
+      preview.parentElement.appendChild(clearBtn);
+    }
+  }
+  
   input.addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -163,10 +208,25 @@ const renderGallery = () => {
   const preview = galleryPreview();
   if (!preview) return;
   preview.innerHTML = '';
-  galleryState.forEach((item) => {
+  galleryState.forEach((item, index) => {
     const div = document.createElement('div');
     div.className = 'gallery-item';
     div.style.backgroundImage = `url(${item.image})`;
+    
+    // Botón para eliminar imagen de galería
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'gallery-delete-btn';
+    deleteBtn.type = 'button';
+    deleteBtn.textContent = '×';
+    deleteBtn.title = 'Eliminar imagen';
+    deleteBtn.dataset.index = index;
+    deleteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      galleryState = galleryState.filter((_, i) => i !== index);
+      renderGallery();
+    });
+    
+    div.appendChild(deleteBtn);
     preview.appendChild(div);
   });
 };
@@ -198,8 +258,21 @@ const handleSubmit = async (event) => {
   const featured = form.querySelector('[name="featured"]').checked;
   const imageBase64 = form.querySelector('[name="image_base64"]').value;
 
+  // Nuevos campos de stock
+  const stockRaw = form.querySelector('[name="stock"]')?.value?.trim();
+  const stock = stockRaw !== '' && stockRaw != null ? parseInt(stockRaw, 10) : 0;
+  const stock_unit = form.querySelector('[name="stock_unit"]')?.value || 'gramos';
+  const cantidadMinimaRaw = form.querySelector('[name="cantidad_minima"]')?.value?.trim();
+  const cantidad_minima = cantidadMinimaRaw !== '' && cantidadMinimaRaw != null ? parseInt(cantidadMinimaRaw, 10) : 0;
+  const disponible = form.querySelector('[name="disponible"]')?.checked ?? true;
+
   if (!title || !excerpt || !content) {
     showErrorNotification('Completá título, resumen y contenido.');
+    return;
+  }
+
+  if (stock < 0 || cantidad_minima < 0) {
+    showErrorNotification('El stock y cantidad mínima no pueden ser negativos.');
     return;
   }
 
@@ -213,6 +286,11 @@ const handleSubmit = async (event) => {
     status: publish ? 'published' : 'draft',
     featured,
     slug: slugify(title),
+    stock,
+    stock_unit,
+    cantidad_minima,
+    disponible,
+    es_articulo: true,
     updated_at: serverTimestamp(),
     deleted_at: null,
     deleted_by: '0'
@@ -246,7 +324,32 @@ export const initBlogsSection = async () => {
   const resetBtn = document.getElementById('blog-form-reset');
   const newBtn = document.getElementById('btn-new-blog');
 
-  if (form) form.addEventListener('submit', handleSubmit);
+  if (form) {
+    form.addEventListener('submit', handleSubmit);
+    
+    // Validación en tiempo real para campos numéricos
+    const stockInput = form.querySelector('[name="stock"]');
+    const cantidadMinimaInput = form.querySelector('[name="cantidad_minima"]');
+
+    if (stockInput) {
+      stockInput.addEventListener('blur', (e) => {
+        let value = parseInt(e.target.value, 10);
+        if (isNaN(value) || value < 0) {
+          e.target.value = 0;
+        }
+      });
+    }
+
+    if (cantidadMinimaInput) {
+      cantidadMinimaInput.addEventListener('blur', (e) => {
+        let value = parseInt(e.target.value, 10);
+        if (isNaN(value) || value < 0) {
+          e.target.value = 0;
+        }
+      });
+    }
+  }
+
   if (table) table.addEventListener('click', handleTableClick);
   if (resetBtn) resetBtn.addEventListener('click', resetForm);
   if (newBtn) newBtn.addEventListener('click', resetForm);
