@@ -54,7 +54,9 @@ set /p RESPF=Subir a Firebase ahora? (s/n):
 if /i "!RESPF!"=="s" goto desplegar
 if /i "!RESPF!"=="si" goto desplegar
 echo No se sube nada a Firebase.
-goto gitpartedesplegar:
+goto gitpart
+
+:desplegar
 echo.
 echo Subiendo a Firebase...
 call firebase.cmd deploy --only hosting --project infusionary
@@ -66,7 +68,7 @@ if errorlevel 1 (
 )
 echo Firebase actualizado.
 
-gitpart:
+:gitpart
 echo.
 echo ------------------------------------------------------------------
 echo  Parte de git
