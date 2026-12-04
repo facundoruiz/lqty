@@ -672,7 +672,13 @@ export function showProductDetail(product, blogs) {
     }
     
     const handleBackClick = () => {
-      // Restaurar contenido original del modal
+      // Restaurar contenido original del modal.
+      // SEGURO TAL COMO ESTÁ: `originalContent` es el innerHTML que este mismo
+      // modal ya mostraba, construido por `showProductDetail` con los campos
+      // saneados (sanitizeRichHtml para el HTML enriquecido, escapeHtml para el
+      // texto plano). Reasignarlo solo devuelve al DOM lo que ya estaba ahí;
+      // "escaparlo" aquí rompería la ficha (se verían las entidades literales).
+      // No "arreglar" esta línea.
       modalBody.innerHTML = originalContent;
     
       

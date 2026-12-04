@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <span class="cart-item-title">${escapeHtml(label)}</span>
               <div class="cart-item-qty">
                 <button type="button" class="cart-qty-btn" data-id="${escapeHtml(item.productId)}" data-gramos="${escapeHtml(gramos)}" data-delta="-1" aria-label="Menos"><i class="bi bi-dash"></i></button>
-                <span>× ${item.quantity}</span>
+                <span>× ${escapeHtml(item.quantity)}</span>
                 <button type="button" class="cart-qty-btn" data-id="${escapeHtml(item.productId)}" data-gramos="${escapeHtml(gramos)}" data-delta="1" aria-label="Más"><i class="bi bi-plus"></i></button>
               </div>
             </div>
@@ -246,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <img src="${escapeHtml(item.image_path || 'asset/img/logo_gris.jpeg')}" alt="" class="cart-item-img" />
               <div class="cart-item-info">
                 <span class="cart-item-title">${escapeHtml(label)}</span>
-                <span class="cart-item-qty-readonly">× ${item.quantity}</span>
+                <span class="cart-item-qty-readonly">× ${escapeHtml(item.quantity)}</span>
               </div>
             </li>
           `;
@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="order-state order-error-state">
             <div class="order-state-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
             <p class="order-state-title">No se pudo enviar</p>
-            <p class="order-state-sub">${message}</p>
+            <p class="order-state-sub">${escapeHtml(message)}</p>
           </div>
         `;
         cartModalFooter.innerHTML = '<button type="button" class="btn" id="order-back-btn">Volver</button><button type="button" class="btn btn-primary" id="order-retry-btn">Reintentar</button>';

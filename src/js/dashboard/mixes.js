@@ -311,7 +311,7 @@ export const loadHerbsForSelection = async () => {
             herbsGrid.innerHTML = `
                 <div style="padding: 20px; text-align: center;">
                     <p class="error-message" style="color: #c17e3e; margin-bottom: 10px;">Error al cargar las hierbas para selección.</p>
-                    <p class="error-details" style="color: #999; font-size: 0.9rem;">Detalles: ${error.message}</p>
+                    <p class="error-details" style="color: #999; font-size: 0.9rem;">Detalles: ${escapeHtml(error.message)}</p>
                 </div>
             `;
         }
@@ -385,7 +385,7 @@ export const loadUserMixes = async (userId) => {
             userMixesListElement.innerHTML = `
                 <div class="error-message">
                     <p>Error al cargar las mezclas.</p>
-                    <p class="error-details">Detalles: ${error.message}</p>
+                    <p class="error-details">Detalles: ${escapeHtml(error.message)}</p>
                     <button id="retry-load-mixes" class="btn btn-primary">
                         Intentar nuevamente
                     </button>
@@ -446,7 +446,7 @@ export const displayUserMixes = (mixesToDisplay) => {
         // Crear el HTML para la tarjeta de mezcla
         mixItem.innerHTML = `
             <div class="mix-card-header">
-                <h3 class="mix-name">${mix.mixName}</h3>
+                <h3 class="mix-name">${escapeHtml(mix.mixName)}</h3>
                 <div class="mix-actions">
                     <button class="btn-icon edit-mix-btn" title="Editar mezcla">
                         <i class="bi bi-pencil"></i>
@@ -460,7 +460,7 @@ export const displayUserMixes = (mixesToDisplay) => {
                 </div>
             </div>
             <div class="mix-card-body">
-                <p class="mix-description">${mix.mixDescription || 'Sin descripción'}</p>
+                <p class="mix-description">${escapeHtml(mix.mixDescription || 'Sin descripción')}</p>
                 <div class="mix-herbs-container">
                     <h4>Hierbas:</h4>
                     <ul class="mix-herbs-list">
@@ -468,7 +468,7 @@ export const displayUserMixes = (mixesToDisplay) => {
                             mix.selectedHerbs.map(herbId => {
                                 const foundHerb = availableHerbs.find(h => h.id === herbId);
                                 const herbName = foundHerb ? (foundHerb.title || foundHerb.name || 'Hierba') : 'Hierba';
-                                return `<li>${herbName}</li>`;
+                                return `<li>${escapeHtml(herbName)}</li>`;
                             }).join('') : 
                             '<li>Ninguna hierba seleccionada</li>'
                         }
