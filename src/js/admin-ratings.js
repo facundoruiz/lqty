@@ -16,12 +16,12 @@ const renderTable = () => {
     const row = document.createElement('tr');
     row.innerHTML = `
       <td>${escapeHtml(rating.productId || '-')}</td>
-      <td>${rating.rating || '-'}</td>
+      <td>${escapeHtml(String(rating.rating ?? '-'))}</td>
       <td>${escapeHtml(rating.comment || '-')}</td>
       <td>${escapeHtml(rating.name || '-')}</td>
-      <td>${formatDate(rating.timestamp)}</td>
+      <td>${escapeHtml(formatDate(rating.timestamp))}</td>
       <td>
-        <button class="btn-small btn-danger" data-id="${rating.id}">Eliminar</button>
+        <button class="btn-small btn-danger" data-id="${escapeHtml(rating.id)}">Eliminar</button>
       </td>
     `;
     tbody.appendChild(row);
