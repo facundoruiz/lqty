@@ -152,3 +152,25 @@
 **No comprobado:** la tabla de reseñas del panel **con sesión de administrador abierta** (exige credenciales, que no se leen). Queda cubierto por la compilación de `adminen` y porque el patrón es exactamente el mismo que el ya verificado en la ficha pública.
 
 **Pendiente fuera del alcance de esta tarea (ya resuelto):** en `admin-ratings.js` quedaban sin escapar `rating.rating`, `formatDate(rating.timestamp)` y el `data-id="${rating.id}"` de la columna de borrado. **Se cerraron en el commit `a50aae7`** (mismo día, tras la revisión). El `data-id` sí era alcanzable: las reglas de Firestore no restringen el `{ratingId}`, así que cualquiera puede crear un documento con un ID inventado y romper el atributo. Escaparlo no rompe el borrado, porque el navegador decodifica las entidades al leer `button.dataset.id`.
+
+### 2026-12-04 — Pedidos escapados en el panel de administración (XSS almacenado)
+
+**El problema (tarea 5 del plan de seguridad):**
+
+> Cualquiera puede crear un documento en la colección `orders` sin registrarse (el checkout de invitado lo permite a propósito), y el panel de administración volcaba esos datos como HTML crudo: nombre y apellido del cliente, teléfono, domicilio, notas, estado y el resumen de ítems. Un visitante podía dejar instrucciones ocultas en las "notas" o en el nombre del pedido, y se ejecutaban **en el navegador del administrador** al abrir la ficha del pedido o la tabla de pedidos.
+
+**Lo que decidimos:**
+
+- **Se usa `escapeHtml`, no `sanitizeRichHtml`.** Los datos de un pedido son texto plano (nombres, teléfonos, direcciones, notas): tienen que verse **literalmente**. `sanitizeRichHtml` dejaría pasar etiquetas "seguras" y convertiría lo que escribe un visitante en HTML con formato.
+- **Ficha del pedido (`body.innerHTML`)**: escapados `fecha`, `cliente`, `telefono`, `domicilio`, `notas`, `status`, y dentro del listado de ítems el `label` (`title - gramosgr`) **y también `item.quantity`**, que es dato del pedido y el brief no lo mencionaba: en Firestore `quantity` puede ser cualquier tipo, así que un `<img src=x onerror=...>` colado ahí habría pasado igual. **Hallazgo añadido fuera del inventario.**
+- **Tabla de pedidos (`row.innerHTML`)**: escapados `fecha`, `cliente`, `telefono`, `entrega` (que incrusta `domicilio`) y `detalle`. El reemplazo manual de comillas del atributo `title=` se sustituyó por `escapeHtml(detalle)`, que ya escapa comillas; el valor se lee con `getAttribute` y el navegador decodifica las entidades, así que el tooltip sigue mostrando el texto original.
+- **`fecha` también se escapó en la ficha**, aunque el brief solo lo pedía en la tabla: es el mismo dato y el mismo patrón; escaparlo es inocuo y mantiene los dos sitios iguales.
+- El resto de interpolaciones de `admin-orders.js` que meten datos del pedido en cadena (`notifyNewOrder`, los `errorMessages` con `item.title`, los avisos de stock bajo) pasan por `showNotification` de `utils/notifications.js`, que **ya escapa `message` con `escapeHtml`** en el único punto por el que se inserta en el DOM: no había nada que tocar. La notificación del navegador (`new Notification`) es texto plano por diseño de la API, no se parsea como HTML.
+
+**Comprobaciones hechas (con salida real):**
+
+- `npm.cmd run build` → *webpack 5.99.6 compiled successfully* (salida 0).
+- `npm.cmd run adminen` → *webpack 5.99.6 compiled successfully* (salida 0). El panel es obligatorio: `admin-orders.js` solo vive en él.
+- Inventario línea por línea de los 28 interpolados de `admin-orders.js`: los 11 que llevan datos de pedido hacia `innerHTML` están escapados; el resto o son literales fijos, números de índice, o salen por notificaciones (ya escapadas) o por `console.log`.
+
+**No comprobado (aquí no se puede):** la ficha y la tabla de pedidos **con sesión de administrador abierta** (exige credenciales, que no se leen). Queda cubierto por la compilación de `adminen` y por el repaso línea por línea: el patrón es exactamente el mismo que el ya verificado en las reseñas.

@@ -1,5 +1,6 @@
 import { getCollectionDocs, updateCollectionDoc, serverTimestamp, getDb } from './admin-data.js';
 import { showErrorNotification, showSuccessNotification, showWarningNotification } from './utils/notifications.js';
+import { escapeHtml } from './utils/sanitize.js';
 import {
   ensureOrderNotificationPermission,
   formatOrderDate,
@@ -61,7 +62,7 @@ function openOrderDetail(index) {
       ? order.items
           .map((item) => {
             const label = item.gramos ? `${item.title} - ${item.gramos}gr` : item.title;
-            return `<li>${label} x ${item.quantity}</li>`;
+            return `<li>${escapeHtml(label)} x ${escapeHtml(item.quantity)}</li>`;
           })
           .join('')
       : '<li>Sin items</li>';
@@ -73,19 +74,19 @@ function openOrderDetail(index) {
   body.innerHTML = `
     <dl class="order-detail-dl">
       <dt>Fecha</dt>
-      <dd>${fecha}</dd>
+      <dd>${escapeHtml(fecha)}</dd>
       <dt>Cliente</dt>
-      <dd>${cliente}</dd>
+      <dd>${escapeHtml(cliente)}</dd>
       <dt>Telefono</dt>
-      <dd>${order.telefono || '-'}</dd>
+      <dd>${escapeHtml(order.telefono || '-')}</dd>
       <dt>Tipo de entrega</dt>
       <dd>${order.tipo_entrega === 'domicilio' ? 'Envio a domicilio' : 'Retiro en local'}</dd>
-      ${order.tipo_entrega === 'domicilio' && order.domicilio ? `<dt>Domicilio</dt><dd>${order.domicilio}</dd>` : ''}
-      ${order.notas ? `<dt>Notas</dt><dd>${order.notas}</dd>` : ''}
+      ${order.tipo_entrega === 'domicilio' && order.domicilio ? `<dt>Domicilio</dt><dd>${escapeHtml(order.domicilio)}</dd>` : ''}
+      ${order.notas ? `<dt>Notas</dt><dd>${escapeHtml(order.notas)}</dd>` : ''}
       <dt>Detalle del pedido</dt>
       <dd><ul class="order-detail-items">${itemsHtml}</ul></dd>
       <dt>Estado</dt>
-      <dd>${order.status || 'Pendiente'}</dd>
+      <dd>${escapeHtml(order.status || 'Pendiente')}</dd>
     </dl>
     <div class="form-actions">
       <button type="button" class="${buttonClass}" id="confirm-order-btn" ${isConfirmed ? 'disabled' : ''}>
@@ -224,11 +225,11 @@ const renderTable = () => {
     const detalle = formatOrderItems(order.items);
 
     row.innerHTML = `
-      <td>${fecha}</td>
-      <td>${cliente}</td>
-      <td>${order.telefono || '-'}</td>
-      <td>${entrega}</td>
-      <td class="orders-detalle-cell" title="${detalle.replace(/"/g, '&quot;')}">${detalle}</td>
+      <td>${escapeHtml(fecha)}</td>
+      <td>${escapeHtml(cliente)}</td>
+      <td>${escapeHtml(order.telefono || '-')}</td>
+      <td>${escapeHtml(entrega)}</td>
+      <td class="orders-detalle-cell" title="${escapeHtml(detalle)}">${escapeHtml(detalle)}</td>
       <td><button type="button" class="btn-small" data-order-index="${index}" data-action="view-order">Ver</button></td>
     `;
 
