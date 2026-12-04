@@ -171,6 +171,6 @@
 
 - `npm.cmd run build` → *webpack 5.99.6 compiled successfully* (salida 0).
 - `npm.cmd run adminen` → *webpack 5.99.6 compiled successfully* (salida 0). El panel es obligatorio: `admin-orders.js` solo vive en él.
-- Inventario línea por línea de los 28 interpolados de `admin-orders.js`: los 11 que llevan datos de pedido hacia `innerHTML` están escapados; el resto o son literales fijos, números de índice, o salen por notificaciones (ya escapadas) o por `console.log`.
+- Inventario línea por línea de los 28 interpolados de `admin-orders.js`: **12 líneas** llevan datos de pedido hacia `innerHTML` y están todas escapadas (son **14 llamadas** a `escapeHtml`, porque dos líneas llevan dos cada una: la del listado de ítems, con `label` y `quantity`, y la de la columna `detalle`, en el atributo `title=` y en el texto). El resto o son literales fijos, números de índice, o salen por notificaciones (ya escapadas) o por `console.log`.
 
 **No comprobado (aquí no se puede):** la ficha y la tabla de pedidos **con sesión de administrador abierta** (exige credenciales, que no se leen). Queda cubierto por la compilación de `adminen` y por el repaso línea por línea: el patrón es exactamente el mismo que el ya verificado en las reseñas.
