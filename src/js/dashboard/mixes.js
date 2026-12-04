@@ -1,4 +1,5 @@
 import { getDb } from '../../firebase-config.js';
+import { escapeHtml } from '../utils/sanitize.js';
 
 // Las referencias a colecciones se inicializan dinámicamente cuando se necesitan
 let mixesCollectionRef = null; // Colección para las mezclas de usuarios
@@ -220,10 +221,14 @@ export const loadHerbsForSelection = async () => {
                 imageUrl = `./uploads/blogs/thumb_${imageUrl}`;
             }
             
+            // Los valores interpolados vienen de Firestore: un " en imageUrl o en
+            // herbName cerraría el atributo y permitiría inyectar onerror. Se escapan
+            // con escapeHtml, que el navegador decodifica al leer el atributo, así que
+            // la imagen y el emparejamiento label/input siguen funcionando igual.
             herbItem.innerHTML = `
-                <input type="checkbox" id="herb-${herb.id}" name="selectedHerbs" value="${herb.id}">
-                ${imageUrl ? `<img src="${imageUrl}" alt="${herbName}" class="herb-thumbnail" onerror="this.src='./asset/img/logo.png';" onclick="event.stopPropagation();" style="cursor: pointer;" title="Click para ver detalles">` : ''}
-                <label for="herb-${herb.id}">${herbName}</label>
+                <input type="checkbox" id="herb-${escapeHtml(herb.id)}" name="selectedHerbs" value="${escapeHtml(herb.id)}">
+                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(herbName)}" class="herb-thumbnail" onerror="this.src='./asset/img/logo.png';" onclick="event.stopPropagation();" style="cursor: pointer;" title="Click para ver detalles">` : ''}
+                <label for="herb-${escapeHtml(herb.id)}">${escapeHtml(herbName)}</label>
             `;
             
             // Agregar listener para ver detalles al hacer click en la imagen

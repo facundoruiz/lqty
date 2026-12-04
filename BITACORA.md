@@ -210,3 +210,32 @@
 **No comprobado:** el ciclo completo **autenticado** de guardar en Firestore y recargar (exige credenciales, que no se leen, y escribiría en la base real). Queda cubierto por la prueba dinámica de `syncEditorValue` y del botón de enlace con el bundle real, por la comprobación estática de `setEditorContent` en ese mismo bundle y por la verificación del render público con datos reales.
 
 **Fuera de alcance de esta tarea (sin tocar):** siguen sin escapar `article.title` en `admin-stock-alerts.js`, `item.name` e `item.description` en `admin-images.js`, los campos de `admin-categories.js` y `mixName`/`mixDescription` en `dashboard/mixes.js`: son entidades distintas de blogs y productos.
+
+### 2026-12-04 — Hierbas del dashboard escapadas en el selector de mezclas (XSS almacenado)
+
+**El problema (tarea 7 del plan de seguridad):**
+
+> El selector de hierbas del dashboard construía `herbItem.innerHTML` en `src/js/dashboard/mixes.js` con tres variables de Firestore sin escapar: `imageUrl` en `src=`, `herbName` en `alt=` y en el texto del `<label>`, e `herb.id` en `id=`, `value=` y `for=`. Una comilla en la ruta de la imagen o en el nombre cerraba el atributo y permitía inyectar `onerror`, que se ejecutaba en cada usuario con sesión abierta. Es el mismo patrón que las tareas 3 a 6 fueron cerrando en el resto del sitio.
+
+**Lo que decidimos:**
+
+- **`escapeHtml` (tarea 3), no `sanitizeRichHtml`.** Son valores de atributo y una etiqueta de texto: tienen que mostrarse literalmente y ahí no hay HTML permitido.
+- Las seis interpolaciones de variables del bloque pasan por `escapeHtml`: `herb.id` (en `id=`, `value=` y `for=`), `imageUrl` (en `src=`) y `herbName` (en `alt=` y en el `<label>`). El literal `onerror="this.src='./asset/img/logo.png';"` es código fijo inerte y **no se tocó**: el riesgo eran las variables, no ese literal.
+- **El escapado redondea y no rompe nada:** el navegador decodifica las entidades al leer el atributo, así que la imagen, el `value` del checkbox (de donde salen los `selectedHerbs` al guardar la mezcla) y el emparejamiento `label[for]`/`input.id` siguen exactamente igual. Comprobado con datos hostiles en el navegador (abajo).
+- `herb.id` se escapó igual, por defensa en profundidad: los IDs automáticos de Firestore son `[A-Za-z0-9_-]` y no pueden romper el atributo, pero no cuesta nada.
+- El `title=` de la imagen contiene el literal fijo «Click para ver detalles», no una variable: no había nada que escapar ahí.
+- Los pasos 1 y 2 del brief (tarjetas de blog y secciones de la landing) estaban ya hechos por la tarea 6; esta tarea solo ejecutó el paso 3, sin rehacerlos.
+
+**Comprobaciones hechas (con salida real):**
+
+- `npm.cmd run build` → *webpack 5.99.6 compiled successfully* (salida 0).
+- `npm.cmd run adminen` → *webpack 5.99.6 compiled successfully* (salida 0).
+- `node --test desechables/sanitize.test.mjs` → **PASA**: 14 tests, 14 ok, 0 fail (el `escapeHtml` que consume la tarea 3 sigue intacto).
+- **Bundle del dashboard:** `dashboard.html` carga el runtime, que resuelve el trozo perezoso de `mixes.js` (`bundle.2d426020a504aff80cc5.js`); ahí las seis interpolaciones aparecen envueltas en la función de escape (minificada `(0,a.Z)`), con el literal `onerror` intacto.
+- **Navegador, con el `escapeHtml` real y datos hostiles:** una página generada por `desechables/task7-verif.mjs` reproduce la plantilla literal del fuente (el generador compara su copia con `mixes.js` y falla si difieren) usando la función real importada de `src/js/utils/sanitize.js`, y se sirvió en `http://localhost:8080/task7-harness.html`. Las **18 comprobaciones dan TODO CORRECTO**: `src`, `alt`, el texto del `label` y el `value` con comillas, ampersands y una etiqueta `<b>` pegada vuelven exactamente iguales al dato de origen; el `label[for]` sigue emparejando con el `input.id`; el `onerror` sigue siendo el literal fijo; ni una etiqueta ni un atributo de más (7 en la imagen, 4 en el checkbox, 1 en el `label`); `window.__pwned` sin definir; la imagen termina cargada de verdad (`naturalWidth > 0`); y con `imageUrl` vacío no se genera ningún `<img>`.
+- **Control negativo** (misma página, plantilla de *antes* de la corrección, mismos datos hostiles): se quedan 5 atributos en la imagen en vez de 7, el `src` se trunca en `?x=`, se crea un `<b>` de más dentro del `label` y el `value` queda `fld` en lugar de `fld"X_1`. El conjunto de comprobaciones detecta el fallo: no es un test que pasa siempre.
+- El generador de la comprobación vive en `desechables/` y la página en `dist/`, ambos en `.gitignore`: no se versiona ninguno de los dos, su resultado queda en esta bitácora. El servidor se detuvo con `parar.bat` al terminar.
+
+**No comprobado (aquí no se puede):** el dashboard real **con sesión de usuario abierta**, mostrando la lista de hierbas desde Firestore (exige credenciales, que no se leen): `mixes.js` solo se importa después de que `getUserData` confirme al usuario, así que sin iniciar sesión el bloque no se ejecuta. Queda cubierto por los dos bundles compilados, por la comprobación del trozo perezoso del dashboard y por la prueba en navegador de la plantilla real con datos hostiles.
+
+**Fuera de alcance de esta tarea (sin tocar):** en el mismo `dashboard/mixes.js` siguen sin escapar `${mix.mixName}` (línea 449), `${mix.mixDescription}` (línea 463), el `<li>${herbName}</li>` de la lista de mezclas (línea 471) y los `${error.message}` (líneas 314 y 388): son datos de mezclas y mensajes de error, que corresponden a la tarea 9.
