@@ -16,7 +16,7 @@ const renderTable = () => {
     const row = document.createElement('tr');
     row.innerHTML = `
       <td>${escapeHtml(rating.productId || '-')}</td>
-      <td>${escapeHtml(String(rating.rating ?? '-'))}</td>
+      <td>${escapeHtml(rating.rating || '-')}</td>
       <td>${escapeHtml(rating.comment || '-')}</td>
       <td>${escapeHtml(rating.name || '-')}</td>
       <td>${escapeHtml(formatDate(rating.timestamp))}</td>
