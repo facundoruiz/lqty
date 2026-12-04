@@ -2,6 +2,7 @@ import { addCollectionDoc, getCollectionDocs, updateCollectionDoc, serverTimesta
 import { cropAndCompressImageToDataURL, readFileAsDataURL, formatDate, isCropCancelledError, placeholderImage, slugify } from './admin-utils.js';
 import { showErrorNotification, showSuccessNotification } from './utils/notifications.js';
 import { setEditorContent } from './admin-wysiwyg.js';
+import { escapeHtml } from './utils/sanitize.js';
 
 let cachedBlogs = [];
 let galleryState = [];
@@ -55,14 +56,14 @@ const renderTable = () => {
   cachedBlogs.forEach((blog) => {
     const row = document.createElement('tr');
     row.innerHTML = `
-      <td>${blog.title || '-'}</td>
-      <td>${blog.status || 'draft'}</td>
+      <td>${escapeHtml(blog.title || '-')}</td>
+      <td>${escapeHtml(blog.status || 'draft')}</td>
       <td>${blog.featured ? 'Sí' : 'No'}</td>
       <td>${formatDate(blog.updated_at || blog.created_at)}</td>
       <td>
         <div class="action-buttons">
-          <button class="btn-small" data-action="edit" data-id="${blog.id}">Editar</button>
-          <button class="btn-small btn-danger" data-action="hide" data-id="${blog.id}">
+          <button class="btn-small" data-action="edit" data-id="${escapeHtml(blog.id)}">Editar</button>
+          <button class="btn-small btn-danger" data-action="hide" data-id="${escapeHtml(blog.id)}">
             ${blog.deleted_at ? 'Restaurar' : 'Ocultar'}
           </button>
         </div>

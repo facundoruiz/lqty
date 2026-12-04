@@ -1,3 +1,5 @@
+import { sanitizeRichHtml } from './utils/sanitize.js';
+
 const applyCommand = (command, value = null) => {
   document.execCommand(command, false, value);
 };
@@ -9,7 +11,14 @@ const handleToolbarClick = (event, editor) => {
   const cmd = button.dataset.cmd;
   if (cmd === 'createLink') {
     const url = window.prompt('URL del enlace:');
-    if (url) applyCommand(cmd, url);
+    if (!url) return;
+    // Solo http(s): bloquea enlaces javascript: y data: que se guardarían
+    // como HTML activo en Firestore.
+    if (!/^https?:\/\//i.test(url)) {
+      window.alert('Solo se permiten enlaces http o https.');
+      return;
+    }
+    applyCommand(cmd, url);
     return;
   }
 
@@ -21,7 +30,7 @@ const syncEditorValue = (editorEl) => {
   const valueEl = editorEl.querySelector('.editor-value');
   const bodyEl = editorEl.querySelector('.editor-body');
   if (valueEl && bodyEl) {
-    valueEl.value = bodyEl.innerHTML.trim();
+    valueEl.value = sanitizeRichHtml(bodyEl.innerHTML).trim();
   }
 };
 
@@ -43,6 +52,6 @@ export const setEditorContent = (editorSelector, html) => {
   if (!editor) return;
   const body = editor.querySelector('.editor-body');
   const valueEl = editor.querySelector('.editor-value');
-  if (body) body.innerHTML = html || '';
-  if (valueEl) valueEl.value = html || '';
+  if (body) body.innerHTML = sanitizeRichHtml(html) || '';
+  if (valueEl) valueEl.value = sanitizeRichHtml(html) || '';
 };

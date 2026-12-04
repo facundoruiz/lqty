@@ -1,6 +1,7 @@
 import { getDb } from './firebase-config';
 // Firestore functions will be imported dinámicamente where needed to reduce bundle size
 import { refreshCircularText } from './index.js';
+import { escapeHtml, sanitizeRichHtml } from './js/utils/sanitize.js';
 
 // Variables para la paginación de blogs
 const BLOGS_PER_PAGE = 4; // Número de blogs a mostrar por página
@@ -257,14 +258,14 @@ export async function renderBlogs(options = {}) {
 
         // Renderizar blogs
         const newBlogsHTML = blogs.map(blog => `
-            <div class="blog-card paper" data-id="${blog.id}">
+            <div class="blog-card paper" data-id="${escapeHtml(blog.id)}">
                         <div class="blog-image">
-                            <img src="${blog.image_path || './asset/img/logo_gris.jpeg'}" alt="${blog.title}" loading="lazy" decoding="async" width="324" height="182" />
+                            <img src="${escapeHtml(blog.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(blog.title)}" loading="lazy" decoding="async" width="324" height="182" />
                         </div>
                 <div class="blog-info">
-                    <h3 class="blog-post-title">${blog.title}</h3>
-                    <p class="blog-excerpt">${blog.excerpt}</p>
-                    <a href="#" class="read-more" data-id="${blog.id}">Leer más</a>
+                    <h3 class="blog-post-title">${escapeHtml(blog.title)}</h3>
+                    <p class="blog-excerpt">${escapeHtml(blog.excerpt)}</p>
+                    <a href="#" class="read-more" data-id="${escapeHtml(blog.id)}">Leer más</a>
                 </div>
             </div>
         `).join('');
@@ -447,19 +448,19 @@ export function showBlogDetail(blog) {
   
   modalBody.innerHTML = `
     <div class="modal-blog-header">
-        <h2>${blog.title}  <button class="disclaimer-btn" title="Declinación de responsabilidad">
+        <h2>${escapeHtml(blog.title)}  <button class="disclaimer-btn" title="Declinación de responsabilidad">
             <i class="bi bi-exclamation-triangle"></i>
         </button></h2>
     </div>
     <div class="modal-disclaimer-container" style="display: none;">
         <p>${disclaimerText}</p>
     </div>
-    <p>${blog.excerpt}</p>
+    <p>${escapeHtml(blog.excerpt)}</p>
     <div class="blog-detail-photo">
-        <img src="${blog.image_path || './asset/img/logo_gris.jpeg'}" alt="${blog.title}" class="blog-detail-image" />
+        <img src="${escapeHtml(blog.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(blog.title)}" class="blog-detail-image" />
     </div>
     <div class="blog-content">
-        ${blog.content || 'Contenido no disponible'}
+        ${sanitizeRichHtml(blog.content) || 'Contenido no disponible'}
     </div>
   `;
   

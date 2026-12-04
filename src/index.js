@@ -3,6 +3,7 @@ import { renderLandingCategorySections } from './products';
 import { renderBlogs } from './blogs';
 import { showProductDetail } from './products';
 import { getCart, subscribe as subscribeCart, clearCart, removeFromCart, updateQuantity } from './js/cart.js';
+import { escapeHtml } from './js/utils/sanitize.js';
 
 import './scss/main.scss';
 
@@ -164,17 +165,17 @@ document.addEventListener('DOMContentLoaded', () => {
           const gramos = item.gramos ?? '';
           const label = item.gramos ? `${item.title} - ${item.gramos}gr` : item.title;
           return `
-          <li class="cart-item" data-id="${item.productId}" data-gramos="${gramos}">
-            <img src="${item.image_path || 'asset/img/logo_gris.jpeg'}" alt="" class="cart-item-img" />
+          <li class="cart-item" data-id="${escapeHtml(item.productId)}" data-gramos="${escapeHtml(gramos)}">
+            <img src="${escapeHtml(item.image_path || 'asset/img/logo_gris.jpeg')}" alt="" class="cart-item-img" />
             <div class="cart-item-info">
-              <span class="cart-item-title">${label}</span>
+              <span class="cart-item-title">${escapeHtml(label)}</span>
               <div class="cart-item-qty">
-                <button type="button" class="cart-qty-btn" data-id="${item.productId}" data-gramos="${gramos}" data-delta="-1" aria-label="Menos"><i class="bi bi-dash"></i></button>
+                <button type="button" class="cart-qty-btn" data-id="${escapeHtml(item.productId)}" data-gramos="${escapeHtml(gramos)}" data-delta="-1" aria-label="Menos"><i class="bi bi-dash"></i></button>
                 <span>× ${item.quantity}</span>
-                <button type="button" class="cart-qty-btn" data-id="${item.productId}" data-gramos="${gramos}" data-delta="1" aria-label="Más"><i class="bi bi-plus"></i></button>
+                <button type="button" class="cart-qty-btn" data-id="${escapeHtml(item.productId)}" data-gramos="${escapeHtml(gramos)}" data-delta="1" aria-label="Más"><i class="bi bi-plus"></i></button>
               </div>
             </div>
-            <button type="button" class="cart-remove-btn" data-id="${item.productId}" data-gramos="${gramos}" aria-label="Quitar"><i class="bi bi-trash"></i></button>
+            <button type="button" class="cart-remove-btn" data-id="${escapeHtml(item.productId)}" data-gramos="${escapeHtml(gramos)}" aria-label="Quitar"><i class="bi bi-trash"></i></button>
           </li>
         `;
         }).join('')}
@@ -242,9 +243,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const label = item.gramos ? `${item.title} - ${item.gramos}gr` : item.title;
             return `
             <li class="cart-item cart-item-readonly">
-              <img src="${item.image_path || 'asset/img/logo_gris.jpeg'}" alt="" class="cart-item-img" />
+              <img src="${escapeHtml(item.image_path || 'asset/img/logo_gris.jpeg')}" alt="" class="cart-item-img" />
               <div class="cart-item-info">
-                <span class="cart-item-title">${label}</span>
+                <span class="cart-item-title">${escapeHtml(label)}</span>
                 <span class="cart-item-qty-readonly">× ${item.quantity}</span>
               </div>
             </li>

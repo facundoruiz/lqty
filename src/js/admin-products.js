@@ -2,6 +2,7 @@ import { addCollectionDoc, getCollectionDocs, updateCollectionDoc, serverTimesta
 import { cropAndCompressImageToDataURL, formatDate, isCropCancelledError, placeholderImage } from './admin-utils.js';
 import { showErrorNotification, showSuccessNotification } from './utils/notifications.js';
 import { setEditorContent } from './admin-wysiwyg.js';
+import { escapeHtml } from './utils/sanitize.js';
 
 let cachedCategories = [];
 let cachedBlogs = [];
@@ -119,9 +120,9 @@ const renderRecipeItems = () => {
     const row = document.createElement('tr');
     row.style.cssText = 'border-bottom: 1px solid #eee;';
     row.innerHTML = `
-      <td style="padding: 0.5rem;">${item.articulo_nombre}</td>
+      <td style="padding: 0.5rem;">${escapeHtml(item.articulo_nombre)}</td>
       <td style="padding: 0.5rem;">
-        <input type="number" class="field" value="${item.cantidad}" min="1" style="width: 100%; padding: 0.25rem; box-sizing: border-box;" />
+        <input type="number" class="field" value="${escapeHtml(item.cantidad)}" min="1" style="width: 100%; padding: 0.25rem; box-sizing: border-box;" />
       </td>
       <td style="padding: 0.5rem;">
         <select class="field" style="width: 100%; padding: 0.25rem; box-sizing: border-box;">
@@ -182,15 +183,15 @@ const renderProductsTable = () => {
   items.forEach((product) => {
     const row = document.createElement('tr');
     row.innerHTML = `
-      <td>${product.title || product.name || '-'}</td>
-      <td>${product.category_name || '-'}</td>
+      <td>${escapeHtml(product.title || product.name || '-')}</td>
+      <td>${escapeHtml(product.category_name || '-')}</td>
       <td>${product.active ? 'Sí' : 'No'}</td>
       <td>${product.featured ? 'Sí' : 'No'}</td>
       <td>${formatDate(product.updated_at || product.created_at)}</td>
       <td>
         <div class="action-buttons">
-          <button class="btn-small" data-action="edit" data-id="${product.id}">Editar</button>
-          <button class="btn-small btn-danger" data-action="disable" data-id="${product.id}">
+          <button class="btn-small" data-action="edit" data-id="${escapeHtml(product.id)}">Editar</button>
+          <button class="btn-small btn-danger" data-action="disable" data-id="${escapeHtml(product.id)}">
             ${product.active ? 'Deshabilitar' : 'Habilitar'}
           </button>
         </div>

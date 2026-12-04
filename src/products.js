@@ -1,6 +1,6 @@
 import { getDb } from "./firebase-config";
 import { addToCart } from "./js/cart.js";
-import { escapeHtml } from "./js/utils/sanitize.js";
+import { escapeHtml, sanitizeRichHtml } from "./js/utils/sanitize.js";
 
 function isMezcla(product) {
   const cat = (product.category_name || product.category || '').toLowerCase();
@@ -92,18 +92,18 @@ function buildGridSectionHtml(category, products, sectionId, titleId) {
     .map((product) => {
       const categoryLabel = product.category || product.category_name || 'Sin categoría';
       return `
-            <div class="product-card" data-id="${product.id}" data-category="${categoryLabel}">
+            <div class="product-card" data-id="${escapeHtml(product.id)}" data-category="${escapeHtml(categoryLabel)}">
               <div class="product-image">
-                <img src="${product.image_path || 'asset/img/logo_gris.jpeg'}" alt="${product.title}" />
-                <div class="product-tag">${categoryLabel}</div>
-                <button type="button" class="product-pedir-btn" data-id="${product.id}" aria-label="Agregar al canasto" title="Pedir">
+                <img src="${escapeHtml(product.image_path || 'asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" />
+                <div class="product-tag">${escapeHtml(categoryLabel)}</div>
+                <button type="button" class="product-pedir-btn" data-id="${escapeHtml(product.id)}" aria-label="Agregar al canasto" title="Pedir">
                   <i class="bi bi-basket"></i> Pedir
                 </button>
               </div>
               <div class="product-info">
-                <h3>${product.title}</h3>
+                <h3>${escapeHtml(product.title)}</h3>
                 <div class="product-tags">
-                  ${product.tags?.map((tag) => `<span class="tag">${tag}</span>`).join('') || ''}
+                  ${product.tags?.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('') || ''}
                 </div>
               </div>
             </div>
@@ -113,7 +113,7 @@ function buildGridSectionHtml(category, products, sectionId, titleId) {
   return `
     <section class="section products landing-category-grid" id="${sectionId}" aria-labelledby="${titleId}">
       <div class="container">
-        <h2 class="section-title" id="${titleId}">${title}</h2>
+        <h2 class="section-title" id="${titleId}">${escapeHtml(title)}</h2>
         <div class="underline"></div>
         <div class="product-items">
           ${cards}
@@ -130,16 +130,16 @@ function buildCarouselSectionHtml(category, products, sectionId, titleId) {
       const categoryLabel = product.category || product.category_name || 'Sin categoría';
       const description = buildCarouselDescription(product);
       return `
-        <div class="carousel-item" data-id="${product.id}">
+        <div class="carousel-item" data-id="${escapeHtml(product.id)}">
           <div class="carousel-item-image">
-            <img src="${product.image_path || 'asset/img/logo_gris.jpeg'}" alt="${product.title}" />
-            <div class="carousel-item-tag">${categoryLabel}</div>
+            <img src="${escapeHtml(product.image_path || 'asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" />
+            <div class="carousel-item-tag">${escapeHtml(categoryLabel)}</div>
           </div>
           <div class="carousel-item-info">
-            <h3>${product.title}</h3>
-            <div class="carousel-item-description">${description}</div>
+            <h3>${escapeHtml(product.title)}</h3>
+            <div class="carousel-item-description">${escapeHtml(description)}</div>
             <div class="carousel-item-tags">
-              ${product.tags?.map((tag) => `<span class="tag">${tag}</span>`).join('') || ''}
+              ${product.tags?.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('') || ''}
             </div>
           </div>
         </div>
@@ -149,7 +149,7 @@ function buildCarouselSectionHtml(category, products, sectionId, titleId) {
   return `
     <section class="section products-carousel landing-category-carousel" id="${sectionId}" aria-labelledby="${titleId}">
       <div class="container">
-        <h2 class="section-title" id="${titleId}">${title}</h2>
+        <h2 class="section-title" id="${titleId}">${escapeHtml(title)}</h2>
         <div class="underline"></div>
         <div class="carousel-wrapper">
           <div class="carousel-nav">
@@ -293,9 +293,9 @@ export function showProductDetail(product, blogs) {
               const blogId = relatedBlog ? relatedBlog.id : (blogRef.id || blogRef);
               // Solo crear enlace si se encontró el blog o se tiene un ID
               if (relatedBlog || blogRef.id || typeof blogRef === 'string') {
-                 return `<li><a href="#" class="related-blog-link" data-blog-id="${blogId}">${blogTitle}</a></li>`;
+                 return `<li><a href="#" class="related-blog-link" data-blog-id="${escapeHtml(blogId)}">${escapeHtml(blogTitle)}</a></li>`;
               }
-              return `<li>${blogTitle} (ID: ${blogId})</li>`; // Mostrar sin enlace si no se puede resolver
+              return `<li>${escapeHtml(blogTitle)} (ID: ${escapeHtml(blogId)})</li>`; // Mostrar sin enlace si no se puede resolver
             }).join('')}
             </ul>
           </div>
@@ -304,9 +304,9 @@ export function showProductDetail(product, blogs) {
 
       modalBody.innerHTML = `
         <div class="modal-product-header">
-        <h2>${product.title}</h2>
+        <h2>${escapeHtml(product.title)}</h2>
   <div class="product-image">
-  <img src="${product.image_path || './asset/img/logo_gris.jpeg'}" alt="${product.title}" loading="lazy" decoding="async" width="324" height="200" />
+  <img src="${escapeHtml(product.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" loading="lazy" decoding="async" width="324" height="200" />
   </div> 
           <div class="modal-average-rating">
             <div class="average-stars-inline">${averageStarsInline}</div>
@@ -316,15 +316,15 @@ export function showProductDetail(product, blogs) {
             </div>
           </div>
           <div class="modal-actions">
-            <button class="btn-share" data-product-id="${product.id}">
+            <button class="btn-share" data-product-id="${escapeHtml(product.id)}">
               <i class="bi bi-share"></i> Compartir
             </button>
-            <button type="button" class="product-pedir-btn" data-id="${product.id}" aria-label="Agregar al canasto" title="Pedir">
+            <button type="button" class="product-pedir-btn" data-id="${escapeHtml(product.id)}" aria-label="Agregar al canasto" title="Pedir">
                   <i class="bi bi-basket"></i> Pedir
                 </button>
           </div>
         </div> 
-        <p>${product.description || 'Descripción no disponible.'}</p>
+        <p>${sanitizeRichHtml(product.description) || 'Descripción no disponible.'}</p>
         <button class="disclaimer-btn" title="Declinación de responsabilidad">
           <i class="bi bi-exclamation-triangle"></i> Descargo de responsabilidad
         </button>
@@ -406,8 +406,8 @@ export function showProductDetail(product, blogs) {
         if (relatedBlog) {
           blogContentContainer.innerHTML = `
             <div class="blog-card">
-              <h2>${relatedBlog.title}</h2>
-              <p>${relatedBlog.excerpt || relatedBlog.content || 'Contenido no disponible'}</p>
+              <h2>${escapeHtml(relatedBlog.title)}</h2>
+              <p>${sanitizeRichHtml(relatedBlog.excerpt || relatedBlog.content) || 'Contenido no disponible'}</p>
             </div>
           `;
         } else {
@@ -577,7 +577,7 @@ export function showProductDetail(product, blogs) {
         <div class="copy-feedback" style="display: none;">
           ¡Enlace copiado al portapapeles!
         </div>
-        <input type="hidden" id="current-product-id" value="${productId || ''}">
+        <input type="hidden" id="current-product-id" value="${escapeHtml(productId || '')}">
       </div>
     `;
     
@@ -710,8 +710,8 @@ export function showProductDetail(product, blogs) {
             
             if (blogContentDiv && blogContentContainer) {
               blogContentContainer.innerHTML = `
-                <h3>${relatedBlog.title}</h3>
-                <p>${relatedBlog.excerpt || 'Contenido no disponible'}</p>
+                <h3>${escapeHtml(relatedBlog.title)}</h3>
+                <p>${sanitizeRichHtml(relatedBlog.excerpt) || 'Contenido no disponible'}</p>
               `;
               blogContentDiv.style.display = 'block';
               blogContentDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -923,7 +923,7 @@ function createRatingSection(productId) {
           </small>
         </div>
         <!-- Estrellas primero: es lo principal (clasificar) -->
-        <div class="star-rating" data-product-id="${productId}">
+        <div class="star-rating" data-product-id="${escapeHtml(productId)}">
           ${[1, 2, 3, 4, 5].map(i => 
             `<span class="star" data-rating="${i}">★</span>`
           ).join('')}
@@ -957,7 +957,7 @@ function createRatingSection(productId) {
       <div class="previous-ratings">
         <div class="ratings-header">
           <h4>Reseñas</h4>
-          <button class="btn-toggle-comments" data-product-id="${productId}">
+          <button class="btn-toggle-comments" data-product-id="${escapeHtml(productId)}">
             <i class="bi bi-chevron-down"></i>
             Ver reseñas
           </button>

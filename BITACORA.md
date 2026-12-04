@@ -174,3 +174,39 @@
 - Inventario línea por línea de los 28 interpolados de `admin-orders.js`: **12 líneas** llevan datos de pedido hacia `innerHTML` y están todas escapadas (son **14 llamadas** a `escapeHtml`, porque dos líneas llevan dos cada una: la del listado de ítems, con `label` y `quantity`, y la de la columna `detalle`, en el atributo `title=` y en el texto). El resto o son literales fijos, números de índice, o salen por notificaciones (ya escapadas) o por `console.log`.
 
 **No comprobado (aquí no se puede):** la ficha y la tabla de pedidos **con sesión de administrador abierta** (exige credenciales, que no se leen). Queda cubierto por la compilación de `adminen` y por el repaso línea por línea: el patrón es exactamente el mismo que el ya verificado en las reseñas.
+
+### 2026-12-04 — Contenido rico del WYSIWYG saneado en blogs y productos (XSS almacenado)
+
+**El problema (tarea 6 del plan de seguridad):**
+
+> El editor WYSIWYG del panel guardaba `innerHTML` crudo en Firestore (`blog.content` y `product.description`), y ese HTML volvía a insertarse en tres sitios: la ficha pública del blog, la ficha pública del producto y el propio editor al reabrirlo. Un editor comprometido —o cualquiera que pudiera escribir en esos campos— persistía HTML que se ejecutaba en cada visitante.
+
+**Lo que decidimos:**
+
+- **`sanitizeRichHtml` para el HTML a propósito.** `blog.content`, `product.description` y el bloque `relatedBlog.excerpt || relatedBlog.content` son HTML intencional (negritas, enlaces, imágenes): DOMPurify conserva las etiquetas seguras y quita `<script>`, los manejadores `on*` y las URL `javascript:`.
+- **`escapeHtml` para el texto plano de alrededor.** Títulos, extractos, `image_path`, `alt` y los ids en atributos (`data-id`, `data-blog-id`, `data-product-id`) tienen que mostrarse literalmente.
+- **Editor (`admin-wysiwyg.js`).** Al guardar, `syncEditorValue` pasa `bodyEl.innerHTML` por `sanitizeRichHtml` antes de escribir el valor oculto que va a Firestore; al cargar, `setEditorContent` sanea el cuerpo visible y el valor por igual. El botón de enlace rechaza cualquier URL que no empiece por `http://` o `https://` y avisa con `window.alert('Solo se permiten enlaces http o https.')`: ya no se pueden persistir enlaces `javascript:`.
+- **Ficha pública del blog (`blogs.js`).** `blog.content` con `sanitizeRichHtml`; `title`, `excerpt`, `image_path` y `alt` con `escapeHtml`. Además se escapó la **lista de blogs** (las tarjetas), que el brief no mencionaba: mismos campos, mismo ataque.
+- **Fichas de producto (`products.js`).** `description` con `sanitizeRichHtml`; `title`, `image_path`, `alt` y los ids con `escapeHtml`. Los dos bloques de blogs relacionados usan `sanitizeRichHtml` para el par extracto/contenido y `escapeHtml` para el título.
+- **Hallazgos fuera del inventario (mismos campos, mismo ataque):**
+  - Lista de productos de la portada (grilla y carrusel): `title`, `image_path`, `alt`, `categoryLabel`, `tags`, `id` y la descripción del carrusel (texto plano salido de `stripHtml`).
+  - Canasto (`index.js`): `item.title`, `item.image_path` e `item.productId` en las dos vistas del carrito.
+  - Tablas del panel (`admin-blogs.js` y `admin-products.js`): `title`, `status`, `category_name` e ids, al estilo de lo que hicieron las tareas 4 y 5 con sus tablas; también `articulo_nombre` y `cantidad` en la tabla de receta de `admin-products.js`.
+  - Lista "Info de las Hierbas" del modal de producto: `blogTitle` y `blogId`.
+  - `data-product-id` de la sección de estrellas y el `value` del input oculto de compartir.
+- **Desviación respecto del brief (paso 1).** El caso de prueba del brief incluía la aserción de que sobrevive `<b>ok</b>`; en Node eso **no puede pasar**: sin DOM, `sanitizeRichHtml` degrada a `escapeHtml` y las etiquetas vuelven escapadas (es el comportamiento correcto). Se conservó la entrada exacta del brief y se comprobó aquí lo que sí toca en Node: que no quede ninguna etiqueta sin escapar. La conservación del formato se verificó en el navegador (abajo). El fichero de pruebas vive en `desechables/`, que está en `.gitignore`: no se versiona, su resultado queda en esta bitácora.
+
+**Comprobaciones hechas (con salida real):**
+
+- `node --test desechables/sanitize.test.mjs` → **PASA**: 14 tests, 14 ok, 0 fail (salida 0).
+- `npm.cmd run build` → *webpack 5.99.6 compiled successfully* (salida 0).
+- `npm.cmd run adminen` → *webpack 5.99.6 compiled successfully* (salida 0). El panel es obligatorio: `admin-wysiwyg.js` solo vive en él.
+- **Navegador, con datos reales de Firestore (paso 7):** las **4 fichas de blog** abiertas una por una conservan su formato (8, 10, 6 y 6 elementos en negrita) y el contenido no contiene ningún `<script>`; título y extracto se ven con tildes y emojis intactos y sin códigos de entidad en pantalla. Ficha de producto: título y descripción se ven naturales y sin entidades dobles.
+- **DOMPurify con DOM real** (misma librería, 3.5.1, importada en la página): con la entrada exacta del brief, la salida conserva `<p>`, `<b>ok</b>` y el enlace `https://x.com`, y elimina `<script>`, el `onerror` y el href `javascript:`; insertada en el DOM vivo se ve el formato y **no se ejecuta nada** (`window.__pwned` sigue sin definirse). Esto es lo que en Node no se puede comprobar.
+- **Editor real del panel** (`admin/admin.html`, con las redirecciones de autenticación bloqueadas por un init script del navegador, sin tocar credenciales): `syncEditorValue` del bundle guardó en el valor oculto `<p><b>ok</b> <a href="https://x.com">enlace</a></p><img src="x"><a>mal</a>` — formato conservado, sin `<script>`, sin `onerror`, sin href `javascript:`.
+- **Botón de enlace real del editor:** con `javascript:alert(1)` no se crea ningún enlace y salta el aviso exacto «Solo se permiten enlaces http o https.»; con `https://example.com/x` el enlace se crea con ese href.
+- El código modificado quedó en los dos bundles: el del panel contiene el aviso de enlaces y la llamada a `sanitizeRichHtml` en `syncEditorValue` y en `setEditorContent`; el principal contiene las llamadas nuevas de blogs y productos.
+
+**No comprobado:** el ciclo completo **autenticado** de guardar en Firestore y recargar (exige credenciales, que no se leen, y escribiría en la base real). Queda cubierto por la prueba dinámica de `syncEditorValue` y del botón de enlace con el bundle real, por la comprobación estática de `setEditorContent` en ese mismo bundle y por la verificación del render público con datos reales.
+
+**Fuera de alcance de esta tarea (sin tocar):** siguen sin escapar `article.title` en `admin-stock-alerts.js`, `item.name` e `item.description` en `admin-images.js`, los campos de `admin-categories.js` y `mixName`/`mixDescription` en `dashboard/mixes.js`: son entidades distintas de blogs y productos.
