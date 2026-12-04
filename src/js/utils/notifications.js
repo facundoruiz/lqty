@@ -3,6 +3,8 @@
  * Proporciona funcionalidades para mostrar notificaciones con diferentes tipos y estilos
  */
 
+import { escapeHtml } from './sanitize.js';
+
 // Función principal para mostrar notificaciones
 export const showNotification = (message, type = 'info', duration = 5000) => {
     // Verificar si ya existe un contenedor de notificaciones
@@ -28,7 +30,7 @@ export const showNotification = (message, type = 'info', duration = 5000) => {
             <div class="notification-icon">
                 <i class="bi ${iconClass}"></i>
             </div>
-            <div class="notification-message">${message}</div>
+            <div class="notification-message">${escapeHtml(message)}</div>
         </div>
         <button class="notification-close" aria-label="Cerrar notificación">
             <i class="bi bi-x"></i>

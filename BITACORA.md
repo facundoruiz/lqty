@@ -93,3 +93,28 @@
 - Reescalador de versión, sobre una copia → 1.0.0 → 1.0.1 cambiando solo esa línea.
 
 **No comprobado:** el despliegue real a Firebase y el tramo de `publicar.bat` hasta el push. Ambos exigen publicar fuera de la carpeta, que es lo que está prohibido sin confirmación. El despliegue en particular solo se puede probar subiendo a las dos webs reales.
+
+### 2026-12-04 — Módulo de saneado (`sanitize.js`) y notificaciones
+
+**Lo que pidió el usuario:**
+
+> Proteger la aplicación contra Inyección SQL, XSS y Inyección de Prompts (IA), siguiendo las mejores prácticas OWASP 2026.
+
+**Lo que decidimos:**
+
+- Se crea `src/js/utils/sanitize.js` con las dos funciones que usará el resto de la ronda de seguridad: `escapeHtml` (escapa `&`, `<`, `>`, `"`, `'`, sin dependencias) y `sanitizeRichHtml` (devuelve HTML seguro para meterlo en el DOM).
+- **DOMPurify no funciona dentro de Node** (comprobado en esta máquina: `isSupported` es `false` y `sanitize` ni siquiera es función), así que `sanitizeRichHtml` lleva **respaldo seguro**: si no hay navegador —o si DOMPurify lanzara una excepción— devuelve `escapeHtml(html)`. En Node el HTML hostil se queda como texto y no puede ejecutarse; en el navegador, donde está el peligro real, sanitiza de verdad con DOMPurify. En los dos caminos `null`/`undefined` dan `''` y la función nunca lanza excepción.
+- **No se instala `jsdom`** para poder sanear dentro de Node: instalar programas en el ordenador exige preguntar primero, y el respaldo por escapado ya es seguro (decisión del usuario de no instalar nada más).
+- Se crea `src/js/utils/package.json` con `{ "type": "module" }`: sin él, Node 22 leería los `.js` como CommonJS y no se podría importar el módulo desde el test de `desechables/`. Webpack lo ignora (los ficheros ya son ESM).
+- En `notifications.js` se escapa `message` con `escapeHtml` antes de meterlo en el `innerHTML`: es el punto único por el que pasan avisos como *"Nuevo pedido de nombre del cliente"*, que puede escribir cualquier visitante.
+- El test vive en `desechables/sanitize.test.mjs`, sin versionar (la carpeta se puede borrar entera); su resultado queda en esta bitácora, no en git.
+
+**Comprobaciones hechas (con salida real):**
+
+- `node --test desechables/sanitize.test.mjs` **antes de crear el módulo** → FALLA: `ERR_MODULE_NOT_FOUND: Cannot find module ...\src\js\utils\sanitize.js` (1 test, 1 fail, código de salida 1).
+- `node --test desechables/sanitize.test.mjs` **después de implementarlo** → PASA: 12 tests, 12 ok, 0 fail (código de salida 0).
+- Importando dompurify en Node → `isSupported: false` y `typeof sanitize: undefined` (por eso el módulo comprueba las dos cosas antes de llamar).
+- `npm.cmd run build` → *compiled successfully* (salida 0).
+- `npm.cmd run adminen` → *compiled successfully* (salida 0). El panel es obligatorio: ahí vive `notifications.js`.
+
+**No comprobado (aquí no se puede):** que en el navegador se **conservan** `<p>`, `<b>` y los enlaces `https://` al sanear con DOMPurify. Se revisará a mano en el navegador (paso 7 de la tarea 6 del plan de seguridad); si no llega a hacerse, queda anotado como no comprobado.
