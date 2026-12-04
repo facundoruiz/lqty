@@ -47,3 +47,19 @@
 - `publicar.bat` sube el número de patch de `package.json` (1.0.0 → 1.0.1), crea el tag anotado `vX.Y.Z`, mezcla `dev` en `main` y pide confirmación antes del push: si se responde que no, todo queda local (main, dev y el tag) pendiente de subir.
 - Antes de tocar nada, `publicar.bat` sincroniza con GitHub (`git fetch`) y comprueba la divergencia entre `origin/main` y `dev`. Si ambos lados tienen commits propios, imprime el aviso en español y sale sin mezclar ni subir nada: la reconciliación la hace el usuario a mano.
 - El script nunca hace push sin preguntar, no escribe claves ni contraseñas y no borra nada.
+
+### 2026-12-04 — Revisión del fichero `.env`
+
+**Lo que pidió el usuario:**
+
+> controla el .env tiene las claves pero al parecer no lo esta leyendo
+
+**Lo que decidimos:**
+
+- **El `.env` sí se estaba leyendo.** Se comprobó descargando los bundles reales del servidor de desarrollo y de la web publicada: las claves de Firebase están dentro, correctas, y no queda ningún `process.env` sin resolver.
+- **La causa del síntoma era el formato.** Un fichero `.env` lleva **una sola línea por clave**, con la forma `CLAVE=VALOR`. No admite separadores `;` ni `,` entre claves: si se ponen, `dotenv` deja de leerlas. El usuario ya lo había corregido por su cuenta.
+- **Google Analytics no se inyectaba** porque el código busca la variable `GA_MEASUREMENT_ID` y el `.env` la llamaba `FIREBASE_MEASUREMENT_ID`. Nombres distintos = no se inyecta. Se renombró y se puso el mismo identificador que ya tiene la web publicada, para no perder el historial de visitas. Verificado: el HTML compilado ya incluye el script de medición con ese identificador, en la tienda y en el panel.
+- **`dotenv` no estaba declarado en `package.json`**: llegaba de rebote como dependencia de otra librería. Se declara para que una futura actualización no rompa todas las lecturas del `.env` sin aviso.
+- **La carpeta `public/` estaba sin bundles**: tenía los HTML pero cero ficheros `.js`, así que desplegar tal cual habría publicado una web muerta. Se compiló y ahora tiene sus bundles. Se comprobó que **no se pierde ninguna imagen**: las 28 fotos de `src/uploads/` siguen completas (1 imagen, 13 fichas, 14 productos).
+- **Hallazgo sin tocar (decisión previa del usuario de no meterse con el historial):** el fichero `env` (sin punto) está trackeado en git. Su contenido actual está vacío, pero el commit `d134eea` de 2025-05-09 sí contiene claves con valor, y el repositorio de GitHub es público. El `.env` en cambio **nunca** estuvo en git.
+- **Ojo con `public/index.html`:** está trackeado en git a pesar de que `public/` está en el `.gitignore` (git ignora lo nuevo, no lo ya trackeado). Al compilar se modifica, y hay que incluirlo en el commit para no dejar el repositorio con cambios pendientes.

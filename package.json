@@ -17,6 +17,7 @@
   "author": "Facundo Ruiz",
   "license": "ISC",
   "dependencies": {
+    "dotenv": "^8.6.0",
     "firebase": "^10.7.0"
   },
   "devDependencies": {
