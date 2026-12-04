@@ -1,5 +1,6 @@
 import { getDb } from "./firebase-config";
 import { addToCart } from "./js/cart.js";
+import { escapeHtml } from "./js/utils/sanitize.js";
 
 function isMezcla(product) {
   const cat = (product.category_name || product.category || '').toLowerCase();
@@ -1248,7 +1249,7 @@ function showNotification(message, type = 'info') {
     notification.innerHTML = `
         <div class="notification-content">
             <i class="notification-icon bi bi-${getNotificationIcon(type)}"></i>
-            <span class="notification-message">${message}</span>
+            <span class="notification-message">${escapeHtml(message)}</span>
         </div>
         <button class="notification-close" onclick="this.parentElement.remove()">
             <i class="bi bi-x"></i>

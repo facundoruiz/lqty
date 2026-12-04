@@ -118,3 +118,10 @@
 - `npm.cmd run adminen` → *compiled successfully* (salida 0). El panel es obligatorio: ahí vive `notifications.js`.
 
 **No comprobado (aquí no se puede):** que en el navegador se **conservan** `<p>`, `<b>` y los enlaces `https://` al sanear con DOMPurify. Se revisará a mano en el navegador (paso 7 de la tarea 6 del plan de seguridad); si no llega a hacerse, queda anotado como no comprobado.
+
+**Tras la revisión independiente (aprobada, sin fallos importantes):**
+
+- Se corrigió el comentario de `sanitize.js` para que diga la **consecuencia**, no solo el mecanismo: si alguien "normaliza" el `&` a entidad literal, la herramienta de escritura de esta sesión la decodifica al guardar, el mapa de entidades sale corrupto en silencio y `escapeHtml` deja de escapar **con las pruebas en verde**. El porqué vivía solo en `desechables/`, que es borrable.
+- Se limpió un `catch (error)` sin usar y un `?? ''` muerto tras la guardia de `null`.
+- **Hallazgo fuera del inventario:** `src/products.js:1244` tenía su **propia** `showNotification` con el mismo patrón sin escapar, duplicada respecto a la de `notifications.js`. No estaba en la lista de 30 puntos. Sus cuatro llamadas pasan hoy texto fijo, así que no era explotable, pero era una trampa del mismo tipo que las que se están cerrando: se escapó `message` con `escapeHtml` y se añadió el `import`. (`type` no se escapa porque va a `.className`, que es una propiedad y no se parsea como HTML, y `getNotificationIcon` usa una lista blanca.)
+- `package-lock.json` cambió `dotenv` de *dev* a dependencia normal: es la sincronización correcta con `package.json`, que ya lo tenía en `dependencies`. No tiene relación con dompurify.

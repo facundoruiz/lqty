@@ -12,8 +12,12 @@
 
 import DOMPurify from 'dompurify';
 
-// El ampersand se construye con charCode para no escribir entidades literales
-// en este fichero; en tiempo de ejecución E + "amp;" es la entidad & + "amp;".
+// El ampersand se construye con charCode en vez de escribir la entidad literal.
+// CONSECUENCIA si se "normaliza" a entidades literales: la herramienta de
+// escritura de esta sesión DECODIFICA las entidades al guardar, así que
+// '&amp;' acabaría en disco como '&' y este mapa saldría corrompido en
+// silencio: escapeHtml dejaría de escapar nada y las pruebas seguirían en
+// verde. No cambiar por entidades literales.
 const E = String.fromCharCode(38);
 
 // Mapeo de cada carácter a su entidad HTML.
@@ -50,7 +54,7 @@ export const escapeHtml = (value) => {
 export const sanitizeRichHtml = (html) => {
     if (html === null || html === undefined) return '';
 
-    const input = String(html ?? '');
+    const input = String(html);
 
     // Sin DOM no hay DOMPurify: degradamos a escapar (siempre seguro).
     if (!DOMPurify || !DOMPurify.isSupported || typeof DOMPurify.sanitize !== 'function') {
@@ -59,7 +63,7 @@ export const sanitizeRichHtml = (html) => {
 
     try {
         return DOMPurify.sanitize(input);
-    } catch (error) {
+    } catch {
         // Mejor escapar que dejar pasar una excepción.
         return escapeHtml(input);
     }
