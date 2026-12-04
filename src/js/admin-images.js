@@ -1,5 +1,6 @@
 import { getCollectionDocs } from './admin-data.js';
 import { formatDate } from './admin-utils.js';
+import { escapeHtml } from './utils/sanitize.js';
 
 let cachedImages = [];
 
@@ -20,8 +21,8 @@ const renderTable = () => {
   cachedImages.forEach((item) => {
     const row = document.createElement('tr');
     row.innerHTML = `
-      <td>${item.name || item.id || '-'}</td>
-      <td>${item.description || '-'}</td>
+      <td>${escapeHtml(item.name || item.id || '-')}</td>
+      <td>${escapeHtml(item.description || '-')}</td>
       <td>${formatDate(item.updated_at || item.created_at)}</td>
     `;
     tbody.appendChild(row);

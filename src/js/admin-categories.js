@@ -1,6 +1,7 @@
 import { addCollectionDoc, getCollectionDocs, updateCollectionDoc, serverTimestamp } from './admin-data.js';
 import { showErrorNotification, showSuccessNotification } from './utils/notifications.js';
 import { slugify } from './admin-utils.js';
+import { escapeHtml } from './utils/sanitize.js';
 
 let cachedCategories = [];
 
@@ -28,13 +29,13 @@ const renderTable = () => {
   cachedCategories.forEach((category) => {
     const row = document.createElement('tr');
     row.innerHTML = `
-      <td>${category.category_name || '-'}</td>
-      <td>${category.category_id || '-'}</td>
-      <td>${category.category_description || '-'}</td>
+      <td>${escapeHtml(category.category_name || '-')}</td>
+      <td>${escapeHtml(category.category_id || '-')}</td>
+      <td>${escapeHtml(category.category_description || '-')}</td>
       <td>${layoutLabel(category.landing_layout)}</td>
       <td>
         <div class="action-buttons">
-          <button class="btn-small" data-action="edit" data-id="${category.id}">Editar</button>
+          <button class="btn-small" data-action="edit" data-id="${escapeHtml(category.id)}">Editar</button>
         </div>
       </td>
     `;

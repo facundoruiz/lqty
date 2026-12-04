@@ -2,6 +2,7 @@ import { getDb } from '../firebase-config.js';
 import { getLowStockArticles, isStockBelowMinimum, calculateStockDeduction } from './services/stockService.js';
 import { getCollectionDocs } from './admin-data.js';
 import { showErrorNotification, showWarningNotification } from './utils/notifications.js';
+import { escapeHtml } from './utils/sanitize.js';
 
 let lowStockArticles = [];
 let allProducts = [];
@@ -61,14 +62,14 @@ const renderStockAlerts = () => {
     row.style.cssText = article.stock === 0 ? 'background-color: #ffe6e6; color: #d32f2f;' : article.stock <= article.cantidad_minima ? 'background-color: #fff3cd; color: #856404;' : '';
     
     row.innerHTML = `
-      <td><strong>${article.title || 'Sin título'}</strong></td>
-      <td>${article.stock || 0}</td>
-      <td>${article.stock_unit || 'gramos'}</td>
-      <td>${article.cantidad_minima || 0}</td>
+      <td><strong>${escapeHtml(article.title || 'Sin título')}</strong></td>
+      <td>${escapeHtml(article.stock || 0)}</td>
+      <td>${escapeHtml(article.stock_unit || 'gramos')}</td>
+      <td>${escapeHtml(article.cantidad_minima || 0)}</td>
       <td>${article.disponible ? '✓' : '✗'}</td>
-      <td style="font-size: 0.85em; color: #666;">${productsText}</td>
+      <td style="font-size: 0.85em; color: #666;">${escapeHtml(productsText)}</td>
       <td>
-        <button type="button" class="btn-small" data-action="edit-stock" data-article-id="${article.id}">
+        <button type="button" class="btn-small" data-action="edit-stock" data-article-id="${escapeHtml(article.id)}">
           Reabastcer
         </button>
       </td>

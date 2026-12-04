@@ -239,3 +239,28 @@
 **No comprobado (aquí no se puede):** el dashboard real **con sesión de usuario abierta**, mostrando la lista de hierbas desde Firestore (exige credenciales, que no se leen): `mixes.js` solo se importa después de que `getUserData` confirme al usuario, así que sin iniciar sesión el bloque no se ejecuta. Queda cubierto por los dos bundles compilados, por la comprobación del trozo perezoso del dashboard y por la prueba en navegador de la plantilla real con datos hostiles.
 
 **Fuera de alcance de esta tarea (sin tocar):** en el mismo `dashboard/mixes.js` siguen sin escapar `${mix.mixName}` (línea 449), `${mix.mixDescription}` (línea 463), el `<li>${herbName}</li>` de la lista de mezclas (línea 471) y los `${error.message}` (líneas 314 y 388): son datos de mezclas y mensajes de error, que corresponden a la tarea 9.
+
+### 2026-12-04 — Categorías, alertas de stock e imágenes escapadas en el panel (XSS almacenado)
+
+**El problema (tarea 8 del plan de seguridad):**
+
+> Tres tablas del panel de administración construían su `innerHTML` con datos de Firestore sin escapar: la de categorías (`category_name`, `category_id`, `category_description` y el `data-id` de cada fila), la de alertas de stock (`title`, `stock_unit` —texto libre—, `stock`, `cantidad_minima`, la lista `productsText` con los títulos de los productos que usan el artículo, y el `data-article-id`) y la de imágenes (`name`/`id` y `description`). Además, en `admin-images.js` el propio nombre del documento (`item.id`) iba sin escapar en la celda. La colección `images_metadata` no tiene ningún escritor en el repositorio, así que su procedencia es dudosa y se trató como no confiable. Es el mismo patrón XSS almacenado que las tareas 3 a 7 fueron cerrando en el resto del sitio.
+
+**Lo que decidimos:**
+
+- **`escapeHtml` (tarea 3), no `sanitizeRichHtml`.** Son celdas de tabla y valores de atributo: tienen que mostrarse literalmente y ahí no hay HTML permitido.
+- **Solo los pasos 3, 4 y 5 del brief.** Los pasos 1 y 2 (`admin-products.js` y `admin-blogs.js`) ya los había adelantado la tarea 6 y no se tocaron.
+- Se escaparon también los puntos que el inventario clasificó como ambiguos —los IDs de documento (`category.id`, `article.id`) y los campos numéricos (`article.stock`, `article.cantidad_minima`)—: en la práctica son inocuos, pero escaparlos es gratis y evita depender de una suposición. En `admin-images.js` la celda `item.name || item.id` se escapó entera, de modo que cubre los dos campos con una sola llamada.
+- **No se tocó nada que no fuera un sink:** `layoutLabel(...)` (literales fijos «Grilla»/«Carrusel»), el booleano `article.disponible ? '✓' : '✗'`, `formatDate(...)` (fecha o `-`), el `prompt(...)` (diálogo nativo, no un sink HTML), las cabeceras y estados vacíos de las tres tablas (literales) y las notificaciones (ya escapan en `notifications.js`).
+- Recuento completo de las tres plantillas: **19 interpolaciones, 12 escapadas y 7 clasificadas como no sink** (1 literales de `layoutLabel`, 1 booleano, 1 `formatDate`, 2 notificaciones, 1 `prompt` y 1 construcción de `productsText` en JavaScript, cuyo único destino HTML —la celda de la tabla— sí queda escapado). No apareció ningún sink imprevisto fuera del inventario del brief.
+
+**Comprobaciones hechas (con salida real):**
+
+- `npm.cmd run build` → *webpack 5.99.6 compiled successfully* (salida 0).
+- `npm.cmd run adminen` → *webpack 5.99.6 compiled successfully* (salida 0). Obligatorio: estos tres ficheros solo viven en el panel de administración.
+- **Revisión línea por línea** de los tres ficheros: cada interpolación de las plantillas queda envuelta en `escapeHtml`, y los únicos puntos sin escapar son los clasificados arriba como no sink.
+- **Bundle del panel:** en `admin/bundle.ef9f22625a968f9bed87.js` las tres tablas aparecen con cada interpolación envuelta en la función de escape (minificada `d`, definida en el módulo 714 con el mapa de entidades construido con `String.fromCharCode(38)`), por ejemplo `${d(t.category_name||"-")}`, `${d(e.stock_unit||"gramos")}`, `${d(a)}` (el `productsText`), `${d(t.name||t.id||"-")}` y `${d(t.id)}` / `${d(e.id)}` en los `data-id`. El booleano de «Disponible», `layoutLabel` (inlinado como `"grid"===a?"Grilla":"Carrusel"`) y `formatDate` (`D(...)`) siguen intactos.
+
+**No comprobado (aquí no se puede):** el panel real **con sesión de administrador abierta**, recorriendo categorías, alertas de stock e imágenes con datos de Firestore (exige credenciales, que no se leen): las tres tablas solo se pintan tras iniciar sesión. Queda cubierto por los dos bundles compilados, por la comprobación estática del bundle del panel y por la revisión línea por línea de las plantillas.
+
+**Fuera de alcance de esta tarea (sin tocar):** `admin-products.js` y `admin-blogs.js`, que ya escapó la tarea 6. Dentro de los tres ficheros de esta tarea no queda ningún sink sin escapar; el resto de puntos pendientes del plan de seguridad pertenecen a otras tareas.
