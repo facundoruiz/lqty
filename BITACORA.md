@@ -63,3 +63,33 @@
 - **La carpeta `public/` estaba sin bundles**: tenía los HTML pero cero ficheros `.js`, así que desplegar tal cual habría publicado una web muerta. Se compiló y ahora tiene sus bundles. Se comprobó que **no se pierde ninguna imagen**: las 28 fotos de `src/uploads/` siguen completas (1 imagen, 13 fichas, 14 productos).
 - **Hallazgo sin tocar (decisión previa del usuario de no meterse con el historial):** el fichero `env` (sin punto) está trackeado en git. Su contenido actual está vacío, pero el commit `d134eea` de 2025-05-09 sí contiene claves con valor, y el repositorio de GitHub es público. El `.env` en cambio **nunca** estuvo en git.
 - **Ojo con `public/index.html`:** está trackeado en git a pesar de que `public/` está en el `.gitignore` (git ignora lo nuevo, no lo ya trackeado). Al compilar se modifica, y hay que incluirlo en el commit para no dejar el repositorio con cambios pendientes.
+
+### 2026-12-04 — `publicar.bat` conecta a Firebase
+
+**Lo que pidió el usuario:**
+
+> publicar debe hacer conexion a firebase
+
+**Lo que decidimos:**
+
+- **Se creó `firebase.json` y `.firebaserc`**, que faltaban: sin ellos Firebase responde *"Not in a Firebase app directory"* y no deja desplegar. Se quedan **fuera de git**, como ya estaban en el `.gitignore` (decisión del usuario). Consecuencia: en otro ordenador habría que volver a crearlos a mano.
+- **Dos webs, dos orígenes**, comprobado contra lo que está publicado ahora mismo: `laquetomoyo.web.app` sirve el build de la tienda (`public/`) y `infusionary.web.app` el del panel (`admin/`), porque este último solo genera `admin.html` y `login.html`, que es justo lo que responde ese dominio.
+- **Se reprodujo el comportamiento actual para no cambiar nada:** la tienda tiene *rewrite* catch-all (cualquier ruta inexistente devuelve el `index`), el panel no lo tiene (devuelve 404), y no se inventa ninguna cabecera de caché — se mantiene la de por defecto de Firebase.
+- **Orden del script, según lo elegido por el usuario:** compilar → preguntar → desplegar → git. Se pregunta siempre antes de subir, por la regla de no publicar nada fuera de la carpeta sin confirmar.
+- **Firebase sí, git se para:** si las ramas están desalineadas, el despliegue se hace igualmente y la parte de git avisa y para sin mezclar.
+- **La versión ya no se reescribe troceando líneas.** El método anterior podía escribir un número equivocado en silencio si `package.json` cambiaba de forma (una línea en blanco antes de la versión bastaba). Ahora se hace con `node`, que relee el JSON y comprueba que la versión escrita es la que tocaba; si no coincide, no crea ni tag ni commit.
+- **Si la mezcla falla a mitad**, el script ya no se despista: dice en qué rama estás y da las tres órdenes para recuperarte (`git merge --abort`, `git merge --continue`, `git checkout <rama>`). Antes te dejaba en `main` sin avisar.
+- **Si `wmic` no existe**, `parar.bat` ahora distingue *"no encuentro la herramienta"* de *"esto no es de este proyecto"*. Antes las dos cosas daban el mismo mensaje y acusaban a un proceso ajeno.
+- **Si falla el push**, el script devuelve código de error. Antes devolvía éxito.
+- **Los `.bat` se guardan con fin de línea CRLF**, que es lo que necesita `cmd.exe`; se comprueba tras cada escritura.
+
+**Comprobaciones hechas (con salida real):**
+
+- `firebase deploy --dry-run` → *"Dry run complete"* y reconoce las dos URLs. **No se subió nada.**
+- `publicar.bat` respondiendo "n" → compila tienda y panel, salta el despliegue, detecta la divergencia (27 y 40 commits), **avisa y para**. Rama, commits, tags y versión **idénticos antes y después**.
+- `parar.bat` en los cuatro casos (parado, arrancado, dos veces seguidas) → correcto, sin procesos colgados.
+- Ruta de mezcla fallida, en un repositorio temporal → devuelve error, te dice la rama, y `git merge --abort` funciona.
+- Ruta de `wmic` ausente, con un proceso ajeno escuchando en 8080 → **no lo mata** y da el mensaje correcto.
+- Reescalador de versión, sobre una copia → 1.0.0 → 1.0.1 cambiando solo esa línea.
+
+**No comprobado:** el despliegue real a Firebase y el tramo de `publicar.bat` hasta el push. Ambos exigen publicar fuera de la carpeta, que es lo que está prohibido sin confirmación. El despliegue en particular solo se puede probar subiendo a las dos webs reales.
