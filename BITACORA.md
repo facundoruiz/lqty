@@ -125,3 +125,30 @@
 - Se limpió un `catch (error)` sin usar y un `?? ''` muerto tras la guardia de `null`.
 - **Hallazgo fuera del inventario:** `src/products.js:1244` tenía su **propia** `showNotification` con el mismo patrón sin escapar, duplicada respecto a la de `notifications.js`. No estaba en la lista de 30 puntos. Sus cuatro llamadas pasan hoy texto fijo, así que no era explotable, pero era una trampa del mismo tipo que las que se están cerrando: se escapó `message` con `escapeHtml` y se añadió el `import`. (`type` no se escapa porque va a `.className`, que es una propiedad y no se parsea como HTML, y `getNotificationIcon` usa una lista blanca.)
 - `package-lock.json` cambió `dotenv` de *dev* a dependencia normal: es la sincronización correcta con `package.json`, que ya lo tenía en `dependencies`. No tiene relación con dompurify.
+
+### 2026-12-04 — Reseñas escapadas en la vista pública y en el panel (XSS almacenado)
+
+**El problema (tarea 4 del plan de seguridad):**
+
+> Cualquier visitante podía publicar una reseña sin registrarse, y su texto se volcaba como HTML crudo en dos sitios: la ficha del producto (navegador de cualquier visitante) y el panel de administración (navegador del administrador). Un comentario con `<img src=x onerror=...>` se ejecutaba al abrir cualquiera de las dos vistas. Era la cadena de XSS almacenado más grave del proyecto.
+
+**Lo que decidimos:**
+
+- **En el texto de las reseñas se usa `escapeHtml`, no `sanitizeRichHtml`.** Un comentario con `<b>negrita</b>` tiene que verse como **texto literal**, no en negrita: sanear dejaría pasar etiquetas "seguras" y convertiría lo que escribe un visitante en HTML con formato. `sanitizeRichHtml` se queda para el HTML que el editor produce a propósito.
+- **Se escapan los cuatro interpolados de `createRatingsList`**: `userInitial`, `formattedDate`, `rating.comment` y `rating.name`. `starsDisplay` no se toca: lo genera `createStarDisplay` con números.
+- **`stripHtml` dejó de parsear con `div.innerHTML`.** Ese `innerHTML` era un sink de parseo: con un `<img onerror>` dentro, el navegador lo ejecutaba al insertarlo en la página. Ahora analiza con `DOMParser` y lee `body.textContent`, que no inserta nada en el documento vivo.
+- **En `admin-ratings.js` se escapan `productId`, `comment` y `name`** al montar la fila de la tabla, más el `import` de `escapeHtml`. Es el mismo agujero, pero disparado en la sesión del administrador.
+- El test de la reseña vive en `desechables/sanitize.test.mjs`, sin versionar como el resto de la carpeta: su resultado queda en esta bitácora, no en git.
+
+**Comprobaciones hechas (con salida real):**
+
+- `node --test desechables/sanitize.test.mjs` — **PASA**: 13 tests, 13 ok, 0 fail (salida 0). El caso nuevo reproduce el payload real de una reseña (`<img src=x onerror=alert(document.cookie)>`) y comprueba que `escapeHtml` no deja ninguna etiqueta.
+- `npm.cmd run build` — *compiled successfully* (salida 0).
+- `npm.cmd run adminen` — *compiled successfully* (salida 0). El panel es obligatorio aquí: `admin-ratings.js` solo vive en él.
+- En el navegador (servidor de desarrollo), ficha del producto "La que tomo Yo!": las **5 reseñas reales** se ven normales, con tildes y emojis intactos y **sin códigos de entidad en pantalla**.
+- **Caso `<b>negrita</b>` (paso 7):** se cargó en la lista una reseña de prueba con `<b>negrita</b>` y un `<img src=x onerror=...>`, metiendo los datos en memoria con `getDocs` parcheado en consola — **sin tocar la base de datos real**. Resultado: el comentario se ve como **texto literal, no en negrita**; en el HTML no existe ningún elemento `<b>` ni `<img>` dentro del listado; las banderas `onerror` quedaron **sin disparar**. Después se restauró `getDocs` y la lista volvió a mostrar las 5 reseñas reales.
+- `http://localhost:8080/admin.html` — redirige a `login.html` sin errores de consola: el bundle del panel carga. Se cerró el navegador y se paró el servidor con `parar.bat` (puerto 8080 libre).
+
+**No comprobado:** la tabla de reseñas del panel **con sesión de administrador abierta** (exige credenciales, que no se leen). Queda cubierto por la compilación de `adminen` y porque el patrón es exactamente el mismo que el ya verificado en la ficha pública.
+
+**Pendiente fuera del alcance de esta tarea (para el revisor):** en `admin-ratings.js` siguen sin escapar `rating.rating` (número en las escrituras normales), `formatDate(rating.timestamp)` y el `data-id="${rating.id}"` de la columna de borrado. Los IDs que genera Firestore son alfanuméricos, así que el último solo sería alcanzable escribiendo un documento directamente con un ID inventado. Anotado por si se quiere ampliar el inventario.

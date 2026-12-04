@@ -40,9 +40,11 @@ const getFirebaseFirestore = () => window.firebase.firestore;
 
 function stripHtml(html) {
   if (!html) return '';
-  const d = document.createElement('div');
-  d.innerHTML = html;
-  return (d.textContent || d.innerText || '').trim();
+  // DOMParser parsea fuera del documento vivo: un <img onerror> del texto
+  // nunca llega a insertarse ni a ejecutarse, cosa que sí ocurría con
+  // div.innerHTML.
+  const doc = new DOMParser().parseFromString(String(html), 'text/html');
+  return (doc.body.textContent || '').trim();
 }
 
 function sanitizeLandingSectionId(raw) {
@@ -1025,14 +1027,14 @@ async function createRatingsList(productId) {
     return `
       <div class="rating-item">
         <div class="rating-item-header">
-          <div class="user-avatar">${userInitial}</div>
+          <div class="user-avatar">${escapeHtml(userInitial)}</div>
           <div class="rating-item-info">
             <div class="rating-item-stars">${starsDisplay}</div>
-            <div class="rating-item-date">${formattedDate}</div>
+            <div class="rating-item-date">${escapeHtml(formattedDate)}</div>
           </div>
         </div>
-        <div class="rating-item-comment">${rating.comment}</div>
-        <div class="rating-item-name">${rating.name || ''}</div>
+        <div class="rating-item-comment">${escapeHtml(rating.comment)}</div>
+        <div class="rating-item-name">${escapeHtml(rating.name || '')}</div>
       </div>
     `;
   }).join('');

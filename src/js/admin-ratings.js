@@ -1,5 +1,6 @@
 import { deleteCollectionDoc, getCollectionDocs } from './admin-data.js';
 import { formatDate } from './admin-utils.js';
+import { escapeHtml } from './utils/sanitize.js';
 import { showErrorNotification, showSuccessNotification } from './utils/notifications.js';
 
 let cachedRatings = [];
@@ -14,10 +15,10 @@ const renderTable = () => {
   cachedRatings.forEach((rating) => {
     const row = document.createElement('tr');
     row.innerHTML = `
-      <td>${rating.productId || '-'}</td>
+      <td>${escapeHtml(rating.productId || '-')}</td>
       <td>${rating.rating || '-'}</td>
-      <td>${rating.comment || '-'}</td>
-      <td>${rating.name || '-'}</td>
+      <td>${escapeHtml(rating.comment || '-')}</td>
+      <td>${escapeHtml(rating.name || '-')}</td>
       <td>${formatDate(rating.timestamp)}</td>
       <td>
         <button class="btn-small btn-danger" data-id="${rating.id}">Eliminar</button>
