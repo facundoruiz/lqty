@@ -1,5 +1,18 @@
 # 📋 ÍNDICE DE DOCUMENTACIÓN - SISTEMA DE STOCK
 
+## 🏠 DOCUMENTACIÓN PRINCIPAL DEL PROYECTO
+
+1. **[README.md](README.md)** ← QUÉ ES EL PROYECTO
+   - Qué hace la web, con qué está hecha y cómo se arranca
+2. **[CAMBIOS.md](CAMBIOS.md)** ← LÉEME PRIMERO si eres de negocio
+   - Qué puede hacer la gente hoy, qué ha cambiado y qué queda pendiente, en lenguaje llano
+3. **[BITACORA.md](BITACORA.md)** ← REGISTRO COMPLETO
+   - Cada petición del dueño, lo que se decidió al atenderla y el porqué, con fecha
+4. **Arrancar la web en local:** doble clic en **[arrancar.bat](arrancar.bat)** → abre `http://localhost:8080`
+   - Para pararla: **[parar.bat](parar.bat)** · Para publicar (pregunta antes de subir): **[publicar.bat](publicar.bat)**
+
+El resto de este índice documenta **el sistema de stock** (artículos, recetas y descuentos).
+
 ## 🚀 EMPEZAR AQUÍ
 
 ### Para Usuarios
@@ -29,8 +42,8 @@
    - Checklist de implementación
    - Validaciones de código
    - Métricas
-   - Security review
-   - Production readiness
+   - Revisión de seguridad
+   - Lista de comprobación previa a publicar
 
 ---
 
@@ -62,12 +75,12 @@
 ## ✅ ESTADO DEL PROYECTO
 
 ```
-Implementación:      ✅ 100% Completa
-Documentación:       ✅ 100% Completa
-Testing:             ✅ 9 tests definidos
-Errores de Código:   ✅ 0 errores
-Backward Compat:     ✅ Verificada
-Production Ready:    ✅ SÍ
+Funcionalidad:       ✅ Catálogo, blog, panel y área privada operativos
+Compilación:         ✅ Sin errores (tienda, panel y área privada)
+Pruebas manuales:    ✅ 9 escenarios definidos (TESTING-CHECKLIST.md)
+Seguridad:           ✅ 30 puntos de riesgo cerrados (diciembre 2026, ver CAMBIOS.md)
+No comprobado:       ⏳ Panel y área privada con una sesión real abierta
+Pendiente:           ⏳ Publicar los cambios; decisión sobre pedidos/reseñas sin registro
 ```
 
 ---
@@ -88,7 +101,8 @@ Production Ready:    ✅ SÍ
 │ 4. REVISA IMPLEMENTATION-COMPLETE.md    │
 │    └─ Validación final y security check │
 ├─────────────────────────────────────────┤
-│ 5. ¡LISTO PARA PRODUCCIÓN!             │
+│ 5. LEE CAMBIOS.md Y BITACORA.md         │
+│    └─ Qué cambió y por qué, en llano    │
 └─────────────────────────────────────────┘
 ```
 
@@ -136,8 +150,11 @@ Tests definidos:       9 escenarios
 **Si necesitas auditar la implementación:**
 → [IMPLEMENTATION-COMPLETE.md](IMPLEMENTATION-COMPLETE.md)
 
-**Si necesitas los detalles técnicos completos:**
-→ Ver [/memories/session/](./memories/session/) (no linkeable pero consulta en archivo)
+**Si necesitas ver qué pidió el dueño y qué se decidió:**
+→ [BITACORA.md](BITACORA.md)
+
+**Si necesitas ver los cambios en lenguaje de negocio:**
+→ [CAMBIOS.md](CAMBIOS.md)
 
 ---
 
@@ -216,12 +233,11 @@ Avanzado (Desarrollador)
 
 ## 🚀 PRÓXIMOS PASOS
 
-1. **Esta semana**: Ejecuta TESTING-CHECKLIST.md
-2. **Próxima semana**: Entrena al equipo con GUIDE-STOCK-SYSTEM.md
-3. **Después**: Implementa Fases 6-8 (Security Rules, Historial, Reportes)
+1. **Ahora**: probar el panel con una sesión de administrador abierta — es lo único que falta por comprobar ([TESTING-CHECKLIST.md](TESTING-CHECKLIST.md)).
+2. **Decisión del dueño**: publicar los cambios y decidir si se exige registro para pedidos y reseñas (ver [CAMBIOS.md](CAMBIOS.md)).
+3. **Después**: historial de cambios y reportes (funciones previstas, aún no implementadas).
 
 ---
 
-**Última actualización**: 23 de abril de 2026  
-**Versión**: 1.0 - Production Ready  
-**Estado**: ✅ COMPLETO
+**Última actualización**: 7 de diciembre de 2026  
+**Estado**: ✅ Índice corregido y al día. La seguridad de la web se revisó en diciembre de 2026 (resumen en [CAMBIOS.md](CAMBIOS.md)); **nada de eso está publicado todavía**.

@@ -305,3 +305,24 @@
 **No comprobado (aquí no se puede):** el dashboard real **con sesión de usuario abierta**, pintando la lista de mezclas y los errores de carga desde Firestore (exige credenciales, que no se leen): `mixes.js` solo se importa tras confirmar al usuario. Queda cubierto por los dos bundles compilados, por la comprobación del trozo perezoso del dashboard y por la revisión línea por línea. Tampoco se envió un pedido real a Firestore a propósito: se verificó el estado de error con la llamada parcheada para no escribir en la base.
 
 **Fuera de alcance de esta tarea (sin tocar):** nada quedó pendiente dentro del plan de seguridad: los puntos que el brief marcaba como hechos (casi todo `products.js`, el bloque de hierbas de `mixes.js` y los campos ya escapados del carrito) no se tocaron, y `firestore.rules` sigue sin modificarse.
+
+### 2026-12-07 — Documentación de negocio (cierre de la ronda)
+
+**Lo que pidió el usuario:**
+
+> La tercera, documentar, actualiza la documentación del proyecto con lo que ya funciona, redactada para que una persona de negocio entienda los cambios.
+
+**Lo que decidimos:**
+
+- **`CAMBIOS.md` se rellena con la ronda de seguridad, en lenguaje de negocio y sin tecnicismos.** La sección «Qué ha cambiado recientemente» explica: qué es el ataque (con la analogía del cuaderno de un restaurante donde, al escribir una instrucción en una nota, el camarero la cumple en vez de leerla); los dos ataques reales que había (reseñas y pedidos sin registro con instrucciones escondidas, cumplidas **en el navegador del administrador**); lo que se hizo (todo el texto de fuera se muestra ahora siempre como texto, nunca como parte de la página; el editor de blog y las descripciones de producto conservan su formato tras una limpieza); y lo que **no** se arregló, con el porqué: inyección de SQL (no hay base de datos propia; los datos viven en Firebase), inyección de prompts (la web no usa inteligencia artificial) y las reglas de Firebase que permiten pedidos y reseñas sin registro (decisión de negocio, pendiente del usuario).
+- **También se cuenta lo que no se ha podido comprobar**, sin adornarlo: el panel y el área privada no se probaron con una sesión real abierta (exige credenciales, que no se leen) y se cubrió compilando y revisando línea a línea; y que **nada está publicado**, todo el trabajo está en commits locales de este ordenador.
+- **La sección «Qué queda pendiente» de `CAMBIOS.md` se actualiza** (decisión no pedida — revisar): decía que faltaban los scripts de doble clic y ordenar el índice de la documentación, y ambos ya existen. Ahora lista lo que sigue pendiente de verdad: publicar los cambios, decidir sobre el registro para pedidos y reseñas, probar el panel con sesión abierta y la capa extra de protección del navegador (Content-Security-Policy).
+- **`DOCUMENTATION-INDEX.md` se corrige:** se elimina el enlace a `/memories/session/`, que no existe; «0 errores» y «Production Ready» se sustituyen por el estado real (compila sin errores, no probado con sesión abierta, nada publicado); «¡LISTO PARA PRODUCCIÓN!» del flujo recomendado pasa a «LEE CAMBIOS.md Y BITACORA.md»; «Próximos pasos» y la fecha del pie se actualizan; y se añaden los enlaces a `BITACORA.md`, `CAMBIOS.md`, `arrancar.bat` (más `README.md`, `parar.bat` y `publicar.bat`, por coherencia).
+- **Esta entrada** es la última de la ronda en la bitácora.
+- **Fuera de alcance, sin tocar (anotado en vez de corregido):** `IMPLEMENTATION-COMPLETE.md` sigue diciendo «0 errores de sintaxis» (línea 12) y apuntando a `/memories/session/` (línea 392). El encargo de esta tarea eran tres ficheros; se deja constancia aquí para que se decida aparte.
+
+**Comprobaciones hechas:**
+
+- **Prueba de lectura de negocio (paso 4):** `CAMBIOS.md` leído de principio a fin y buscado con `Select-String -Pattern 'innerHTML|escapeHtml|DOMPurify|sink|payload|[A-Za-z0-9_-]+\.js\b'` → **0 coincidencias**. Tampoco aparece la palabra «script»: los guiones de doble clic se citan como «programa de publicación (`publicar.bat`, doble clic)», explicando qué hace.
+- Búsqueda de las afirmaciones ya no válidas en `DOCUMENTATION-INDEX.md` (`Production`, `0 errores`, `memories`, `100%`) → **0 coincidencias**.
+- `git status --short` tras los cambios → **solo** `CAMBIOS.md`, `DOCUMENTATION-INDEX.md` y `BITACORA.md`. Nada bajo `desechables/`, nada bajo `src/`, ningún push, ningún borrado.
