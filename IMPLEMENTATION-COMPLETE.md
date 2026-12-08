@@ -1,7 +1,7 @@
 # ✅ CHECKLIST DE IMPLEMENTACIÓN COMPLETADA
 
 **Fecha de Finalización**: 23 de abril de 2026  
-**Versión del Sistema**: 1.0 - Producción Lista
+**Versión del Sistema**: 1.0 - Implementada, sin publicar
 
 ---
 
@@ -389,13 +389,13 @@ Si encuentras problemas:
 2. **Guías**: Consulta GUIDE-STOCK-SYSTEM.md
 3. **Debugging**: Ver sección "Debugging Guide" en TESTING-CHECKLIST.md
 4. **Técnico**: Lee FUNCTION-REFERENCE.md para entender arquitectura
-5. **Historial**: Ver conversation-summary en /memories/session/
+5. **Historial**: Ver [BITACORA.md](BITACORA.md), que registra cada petición del dueño y lo que se decidió
 
 ---
 
 ## 🎉 CONCLUSIÓN
 
-**El sistema de artículos con gestión de stock está completamente implementado, documentado y listo para producción.**
+**El sistema de artículos con gestión de stock está completamente implementado y documentado.**
 
 Todos los requisitos del cliente han sido satisfechos:
 - ✅ Blogs convertidos a artículos con stock
@@ -413,4 +413,10 @@ Todos los requisitos del cliente han sido satisfechos:
 
 Fecha: 23 de abril de 2026  
 Sistema: v1.0 - Stock Management  
-Estado: ✅ PRODUCTION READY
+Estado: ✅ Implementado y compila sin errores
+
+> **Aclaración (7 de diciembre de 2026):** "PRODUCTION READY" no es cierto
+> todavía. **Nada de este proyecto está publicado**: todo vive en commits
+> locales de este ordenador. Además, en diciembre de 2026 se cerraron 30 puntos
+> de riesgo de seguridad (ver [CAMBIOS.md](CAMBIOS.md)), y sigue **pendiente
+> de comprobar** el panel y el área privada con una sesión real abierta.
