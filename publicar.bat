@@ -159,9 +159,11 @@ if not defined NUEVA (
 )
 echo Nueva version: !NUEVA!
 
-rem 9) Commit de la version y de la salida de compilar
-rem     public\ esta trackeado en git, asi que hay que incluirlo para poder
-rem     cambiar de rama despues sin que git se queje.
+rem 9) Commit de la version
+rem     La salida de compilar (public\) ya NO se trackea: el index.html con
+rem     hashes de bundle se saco de git a proposito, porque cada build lo dejaba
+rem     apuntando a bundles que ya no existian. git add -u public se queda por
+rem     si algun fichero estatico trackeado cambiara; hoy es un no-op.
 git add package.json
 git add -u public
 git commit -m "chore: v!NUEVA!"
