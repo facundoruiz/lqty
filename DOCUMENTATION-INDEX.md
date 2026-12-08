@@ -78,7 +78,7 @@ El resto de este índice documenta **el sistema de stock** (artículos, recetas 
 Funcionalidad:       ✅ Catálogo, blog, panel y área privada operativos
 Compilación:         ✅ Sin errores (tienda, panel y área privada)
 Pruebas manuales:    ✅ 9 escenarios definidos (TESTING-CHECKLIST.md)
-Seguridad:           ✅ 30 puntos de riesgo cerrados (diciembre 2026, ver CAMBIOS.md)
+Seguridad:           ✅ 30 puntos de riesgo cerrados (diciembre 2026; el detalle, en [BITACORA.md](BITACORA.md))
 No comprobado:       ⏳ Panel y área privada con una sesión real abierta
 Pendiente:           ⏳ Publicar los cambios; decisión sobre pedidos/reseñas sin registro
 ```

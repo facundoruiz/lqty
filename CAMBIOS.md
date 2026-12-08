@@ -34,7 +34,7 @@ Además, quien tenía cuenta podía dejar instrucciones ocultas en el nombre o l
 
 **Qué NO se ha arreglado aquí, y por qué:**
 
-- **Inyección de SQL:** no aplica a este proyecto. Este proyecto no tiene base de datos propia: los datos viven en Firebase, que es de Google y se encarga de proteger la suya.
+- **Inyección de SQL:** no aplica a este proyecto. Este proyecto no tiene base de datos propia: los datos viven en Firebase, que es de Google y se encarga de la infraestructura.
 - **Inyección de prompts (inteligencia artificial):** no aplica tampoco. La web no habla con ninguna inteligencia artificial, así que no hay nada que proteger.
 - **Permitir pedidos y reseñas sin registro:** no se ha tocado. Es una decisión de negocio: el pedido sin registro es más cómodo para el cliente. Si prefieres exigir registro, hay que cambiar las reglas de Firebase; arriba se explica por qué no se ha hecho sin preguntarte, y queda pendiente de ti.
 
