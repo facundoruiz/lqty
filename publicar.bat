@@ -17,6 +17,18 @@ if not defined RAMA (
 echo Rama actual: !RAMA!
 echo.
 
+rem Este script solo funciona desde dev: el commit de version y el tag se
+rem crean en la rama actual, pero la mezcla siempre es dev -> main. Desde
+rem otra rama el tag apuntaria a un commit que main nunca recibe.
+if /i not "!RAMA!"=="dev" (
+    echo ERROR: hay que ejecutar este script desde la rama dev.
+    echo Ahora mismo estas en la rama !RAMA!: el commit de version y el tag
+    echo aterrizarian ahi y main no los recibiria.
+    echo Cambiate a dev y vuelve a ejecutar publicar.bat.
+    echo No se ha cambiado nada.
+    exit /b 1
+)
+
 rem 2) Comprobar que no hay cambios sin commit.
 rem    Se ignora public\ porque es salida de compilar y cambia en cada build.
 set "SUCIO="
@@ -73,6 +85,21 @@ echo.
 echo ------------------------------------------------------------------
 echo  Parte de git
 echo ------------------------------------------------------------------
+echo.
+
+rem Antes de tocar git se pregunta. Si la respuesta no es si, NO se cambia
+rem nada en git: ni version, ni commit, ni tag, ni mezcla en main, ni push.
+set "RESPG="
+set /p RESPG=Preparar version, tag y mezcla local en main? (s/n):
+if /i "!RESPG!"=="s" goto gitok
+if /i "!RESPG!"=="si" goto gitok
+echo.
+echo No se prepara nada en git: version, tag y mezcla en main se saltan.
+echo No hay commit nuevo, no hay tag nuevo, main sigue igual y no hay push.
+echo No se ha cambiado nada en git.
+exit /b 0
+
+:gitok
 
 rem 5) Sincronizar con GitHub (solo lectura del remoto)
 git fetch origin
@@ -161,9 +188,12 @@ echo Nueva version: !NUEVA!
 
 rem 9) Commit de la version
 rem     La salida de compilar (public\) ya NO se trackea: el index.html con
-rem     hashes de bundle se saco de git a proposito, porque cada build lo dejaba
-rem     apuntando a bundles que ya no existian. git add -u public se queda por
-rem     si algun fichero estatico trackeado cambiara; hoy es un no-op.
+rem     hashes de bundle se saco de git a proposito, porque cada build lo
+rem     dejaba apuntando a bundles que ya no existian. Ojo: el comando
+rem     git add -u public NO es un no-op: si quedara algun fichero trackeado
+rem     bajo public\ modificado, se mete en el commit de version junto con
+rem     package.json (hoy casi todo public\ esta sin trackear, pero los
+rem     ficheros que siguen trackeados si se incluyen).
 git add package.json
 git add -u public
 git commit -m "chore: v!NUEVA!"

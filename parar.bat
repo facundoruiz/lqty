@@ -24,11 +24,30 @@ if errorlevel 1 (
     exit /b 1
 )
 
-rem Filtro de seguridad: solo matar si la linea de comandos es de este proyecto
-wmic process where processid=!PID! get commandline /value 2>nul | findstr /i "lqty webpack" >nul 2>&1
+rem Filtro de seguridad: solo se mata si el proceso es DE ESTE PROYECTO,
+rem comprobado por su propia ruta (%~dp0, la carpeta de este script).
+rem NUNCA por la palabra "webpack": todos los proyectos de webpack de la
+rem maquina la llevan en su linea de comandos, y con "lqty O webpack" se
+rem mataba el proyecto ajeno que ocupara el puerto 8080.
+
+rem 1) Se puede leer la linea de comandos del proceso?
+wmic process where processid=!PID! get commandline /value 2>nul | findstr /l /b /c:"CommandLine" >nul 2>&1
+if errorlevel 1 (
+    echo Aviso: no se ha podido leer la linea de comandos del proceso !PID!.
+    echo No se puede comprobar si es de este proyecto, asi que NO se mata nada.
+    echo Si el servidor sigue corriendo, detenelo a mano.
+    exit /b 1
+)
+
+rem 2) Esa linea de comandos contiene la ruta de este proyecto?
+rem    Ojo con la barra final: %~dp0 ya termina en \ y hay que escribir la
+rem    ultima barra DOBLE ("%~dp0\") porque findstr, al leer sus argumentos,
+rem    interpretaria \" como una comilla y no encontraria nada. Ademas, la
+rem    barra final evita confundir este proyecto con otro parecido (lqty2).
+wmic process where processid=!PID! get commandline /value 2>nul | findstr /i /l /c:"%~dp0\" >nul 2>&1
 if errorlevel 1 (
     echo Aviso: el proceso !PID! que escucha en el puerto 8080 no pertenece a este proyecto.
-    echo No se mata nada.
+    echo Es de otro programa: NO se mata nada.
     exit /b 1
 )
 

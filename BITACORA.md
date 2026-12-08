@@ -12,7 +12,7 @@
 5. **Documento de negocio nuevo: `CAMBIOS.md`** → separado de la bitácora, porque la bitácora es el diálogo contigo y `CAMBIOS.md` es para terceros.
 6. **`desechables/` va en el `.gitignore`.**
 7. **Los 9 `.md` existentes en la raíz no se borran** (son trabajo previo), salvo `DOCUMENTATION-INDEX.md`, que actualizo.
-8. **El Content-Security-Policy queda diferido.** Refuerza contra XSS, pero exige `firebase.json`, que hoy no existe. Se puede añadir en un bloque posterior si quieres.
+8. **El Content-Security-Policy queda diferido.** Refuerza contra XSS, pero exige `firebase.json`, que hoy no existe. Se puede añadir en un bloque posterior si quieres. **(superado — ver entrada «2026-12-04 — `publicar.bat` conecta a Firebase»: `firebase.json` ya existe; el CSP sigue pendiente de decisión.)**
 
 ## Entradas
 <!-- Una entrada por petición del usuario. -->
@@ -62,7 +62,7 @@
 - **`dotenv` no estaba declarado en `package.json`**: llegaba de rebote como dependencia de otra librería. Se declara para que una futura actualización no rompa todas las lecturas del `.env` sin aviso.
 - **La carpeta `public/` estaba sin bundles**: tenía los HTML pero cero ficheros `.js`, así que desplegar tal cual habría publicado una web muerta. Se compiló y ahora tiene sus bundles. Se comprobó que **no se pierde ninguna imagen**: las 28 fotos de `src/uploads/` siguen completas (1 imagen, 13 fichas, 14 productos).
 - **Hallazgo sin tocar (decisión previa del usuario de no meterse con el historial):** el fichero `env` (sin punto) está trackeado en git. Su contenido actual está vacío, pero el commit `d134eea` de 2025-05-09 sí contiene claves con valor, y el repositorio de GitHub es público. El `.env` en cambio **nunca** estuvo en git.
-- **Ojo con `public/index.html`:** está trackeado en git a pesar de que `public/` está en el `.gitignore` (git ignora lo nuevo, no lo ya trackeado). Al compilar se modifica, y hay que incluirlo en el commit para no dejar el repositorio con cambios pendientes.
+- **Ojo con `public/index.html`:** está trackeado en git a pesar de que `public/` está en el `.gitignore` (git ignora lo nuevo, no lo ya trackeado). Al compilar se modifica, y hay que incluirlo en el commit para no dejar el repositorio con cambios pendientes. **(superado — ver entrada del 2026-12-07: el usuario decidió sacarlo de git en `343ad89`.)**
 
 ### 2026-12-04 — `publicar.bat` conecta a Firebase
 
@@ -318,11 +318,44 @@
 - **También se cuenta lo que no se ha podido comprobar**, sin adornarlo: el panel y el área privada no se probaron con una sesión real abierta (exige credenciales, que no se leen) y se cubrió compilando y revisando línea a línea; y que **nada está publicado**, todo el trabajo está en commits locales de este ordenador.
 - **La sección «Qué queda pendiente» de `CAMBIOS.md` se actualiza** (decisión no pedida — revisar): decía que faltaban los scripts de doble clic y ordenar el índice de la documentación, y ambos ya existen. Ahora lista lo que sigue pendiente de verdad: publicar los cambios, decidir sobre el registro para pedidos y reseñas, probar el panel con sesión abierta y la capa extra de protección del navegador (Content-Security-Policy).
 - **`DOCUMENTATION-INDEX.md` se corrige:** se elimina el enlace a `/memories/session/`, que no existe; «0 errores» y «Production Ready» se sustituyen por el estado real (compila sin errores, no probado con sesión abierta, nada publicado); «¡LISTO PARA PRODUCCIÓN!» del flujo recomendado pasa a «LEE CAMBIOS.md Y BITACORA.md»; «Próximos pasos» y la fecha del pie se actualizan; y se añaden los enlaces a `BITACORA.md`, `CAMBIOS.md`, `arrancar.bat` (más `README.md`, `parar.bat` y `publicar.bat`, por coherencia).
-- **Esta entrada** es la última de la ronda en la bitácora.
-- **Fuera de alcance, sin tocar (anotado en vez de corregido):** `IMPLEMENTATION-COMPLETE.md` sigue diciendo «0 errores de sintaxis» (línea 12) y apuntando a `/memories/session/` (línea 392). El encargo de esta tarea eran tres ficheros; se deja constancia aquí para que se decida aparte.
+- **Esta entrada** es la última de la ronda en la bitácora. **(superado — ver entrada del 2026-12-07.)**
+- **Fuera de alcance, sin tocar (anotado en vez de corregido):** `IMPLEMENTATION-COMPLETE.md` sigue diciendo «0 errores de sintaxis» (línea 12) y apuntando a `/memories/session/` (línea 392). El encargo de esta tarea eran tres ficheros; se deja constancia aquí para que se decida aparte. **(superado — se corrigió en `5407afa`; ver entrada del 2026-12-07.)**
 
 **Comprobaciones hechas:**
 
 - **Prueba de lectura de negocio (paso 4):** `CAMBIOS.md` leído de principio a fin y buscado con `Select-String -Pattern 'innerHTML|escapeHtml|DOMPurify|sink|payload|[A-Za-z0-9_-]+\.js\b'` → **0 coincidencias**. Tampoco aparece la palabra «script»: los guiones de doble clic se citan como «programa de publicación (`publicar.bat`, doble clic)», explicando qué hace.
 - Búsqueda de las afirmaciones ya no válidas en `DOCUMENTATION-INDEX.md` (`Production`, `0 errores`, `memories`, `100%`) → **0 coincidencias**.
 - `git status --short` tras los cambios → **solo** `CAMBIOS.md`, `DOCUMENTATION-INDEX.md` y `BITACORA.md`. Nada bajo `desechables/`, nada bajo `src/`, ningún push, ningún borrado.
+
+### 2026-12-07 — Revisión final de la rama dev y ola de correcciones
+
+**Lo que pidió el usuario:**
+
+> Revisión integral de toda la rama `dev` antes de darla por terminada, aplicando todos los hallazgos de una vez (ola única de correcciones), y dejando constancia en la bitácora de los commits que faltaban por registrar.
+
+**Lo que decidimos:**
+
+- **`343ad89` — `public/index.html` sale de git (decisión del usuario).** El fichero apuntaba a hashes de bundle que ya no existían (cada compilación los cambia), así que el usuario decidió sacarlo del repositorio: ahora es salida de compilar sin trackear, igual que el resto de `public/`. Con esto queda **superada** la instrucción de la entrada del 2026-12-04 que decía que había que incluirlo en el commit (anotada ahí con el marcador correspondiente).
+- **`5407afa` — se corrige `IMPLEMENTATION-COMPLETE.md`.** Se le quitó el «PRODUCTION READY» (falso: nada está publicado) y se arregló el enlace roto a `/memories/session/`. Con esto queda superada la anotación de la entrada de documentación que decía que seguía sin tocar.
+- **`d6571d5` — puntero del índice y frase sobre Firebase.** Se ajusta `DOCUMENTATION-INDEX.md` y se suaviza la redacción sobre Firebase para que no prometa más de lo que hay.
+- **Ola de correcciones de la revisión final (esta entrada):**
+  - **`parar.bat` (hallazgo I2):** el filtro de seguridad identifica este proyecto **por su propia ruta** (`%~dp0`, la carpeta del script) y ya no por `lqty` **o** `webpack`: esa condición en OR mataba el proyecto de webpack ajeno que ocupara el 8080. Si la línea de comandos no se puede leer o no contiene esa ruta, **no mata nada** y sale con código 1. Detalle verificado en vivo: `findstr` exige escribir la barra final duplicada (`"%~dp0\"`), porque con una sola barra interpreta `\"` como una comilla y no encuentra nada.
+  - **`arrancar.bat` (M1):** si el puerto 8080 ya está ocupado, comprueba de quién es antes de hablar: es nuestro servidor → «Ya estaba arrancado» + URL y código 0 (idempotencia real); es de otro programa → avisa de que el puerto lo ocupa otro programa, dice que **este proyecto no se ha arrancado** y sale con código 1. Nunca se da por arrancado con un proceso ajeno.
+  - **`publicar.bat` (I3):** nuevo aviso antes de la parte de git (después de Firebase y antes de `git fetch`): «Preparar version, tag y mezcla local en main? (s/n)». Con «n» no se toca git en absoluto —sin versión, sin commit, sin tag, sin mezcla y sin push— y sale con código 0.
+  - **`publicar.bat` (M2):** si la rama actual no es `dev`, avisa y sale con código 1 **antes de cambiar nada**: desde otra rama el commit de versión y el tag aterrizarían ahí y `main` no los recibiría.
+  - **`publicar.bat` (M3):** corregido el comentario de `git add -u public`, que decía «hoy es un no-op» y no lo es: los ficheros trackeados bajo `public\` que hayan cambiado se incluyen en el commit de versión junto con `package.json`.
+  - **Plan `desechables/2026-12-01-plan-estructura-scripts-seguridad.md` (sin versionar, en `.gitignore`):** «tercera columna» → **«quinta columna»** (M5, era la que trae el PID); tarea 9: eliminado el **«Step 6: Commit» duplicado** y corregida la línea base de la auditoría de cierre a los **números reales 136 → 128** con la nota de que es la revisión manual la que prueba que no queda ningún sink sin escapar (M6); y resuelta la **contradicción que causó el I2** (foco de revisión 4 vs. paso 4 de la tarea 2): ahora ambos dicen identificar el proyecto por su propia ruta y nunca por la palabra `webpack`.
+
+**Comprobaciones hechas (con salida real):**
+
+- `node --test desechables/sanitize.test.mjs` → **PASA: 14 tests, 14 pass, 0 fail** (salida 0).
+- `npm.cmd run build` → *webpack 5.99.6 compiled successfully* (salida 0).
+- `npm.cmd run adminen` → *webpack 5.99.6 compiled successfully* (salida 0).
+- `arrancar.bat` dos veces → 1ª: «Servidor arrancado correctamente» + URL (0); 2ª: «Ya estaba arrancado» + URL (0). **Un solo servidor**: un único `LISTENING` en el 8080 (PID 36512).
+- `parar.bat` con el servidor corriendo → lee la línea de comandos real del proceso (`wmic process where processid=36512 get commandline` → contiene `C:\dev\lqty\node_modules\...`), la ruta coincide, mata y confirma: «Servidor detenido. Puerto 8080 libre» (0). Segunda vez: «Ya estaba parado» (0). Tras parar: **cero procesos `node`** y ningún `LISTENING` en el 8080.
+- **Proceso ajeno en el 8080 (prueba en las dos direcciones):** con un `TcpListener` ajeno (PID 10740) escuchando en el 8080, `parar.bat` **no lo mata**: «el proceso 10740 … no pertenece a este proyecto. Es de otro programa: NO se mata nada» (código 1), y el proceso **sobrevive** (sigue en `LISTENING`). `arrancar.bat` en la misma situación avisa «El puerto 8080 esta ocupado por OTRO programa … Este proyecto NO se ha arrancado» (código 1). Después se limpió el proceso ajeno.
+- **`publicar.bat` respondiendo «n» al aviso nuevo de git:** sale con código 0 sin tocar git — verificación antes/después con `git log -1`, `git tag`, `git status` y la versión de `package.json` (sin cambios). *Salida completa en el informe de cierre de la revisión.*
+- **Rama distinta de `dev` (M2):** comprobado en una clonación temporal con una rama de característica: el script avisa «hay que ejecutar este script desde la rama dev» y sale con código 1 sin cambiar nada. *Salida completa en el informe de cierre.*
+- Los tres `.bat` siguen en **ASCII puro con fin de línea CRLF** (comprobado byte a byte tras cada escritura).
+
+**No comprobado:** el tramo de `publicar.bat` que sí toca git (versión, tag, mezcla y push) y el despliegue real a Firebase: exigen confirmación explícita y publicar fuera de la carpeta, prohibido sin ella. Ninguno de los commits de esta ronda se ha subido: todo queda local.
