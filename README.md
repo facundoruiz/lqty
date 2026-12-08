@@ -25,6 +25,14 @@ Haz doble clic en **`arrancar.bat`** (está en la raíz del proyecto) y espera a
 
 La primera vez que se trabaja en el proyecto hay que instalar las dependencias con `npm.cmd install`.
 
+## Cómo se compila
+
+Haz doble clic en **`compilar.bat`** (está en la raíz del proyecto). Compila la tienda y el panel, y te dice si fue bien o qué falló. Los errores quedan guardados en `logs\build-tienda.log` y `logs\build-panel.log`.
+
+**Ojo con `npm run build`:** en este ordenador PowerShell tiene la ejecución de scripts deshabilitada, así que ese comando se queda corto con un error de seguridad. Hay que escribir **`npm.cmd run build`** (con `.cmd`). Por eso todos los scripts del proyecto usan `npm.cmd`.
+
+Los tests del proyecto son otros: `node --test desechables/sanitize.test.mjs`. El comando `npm test` devuelve error a propósito, es un volcado que nadie ha rellenado.
+
 ## Documentación
 
 - **[BITACORA.md](BITACORA.md)** — registro de las peticiones hechas y de las decisiones tomadas, con sus motivos.

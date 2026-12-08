@@ -359,3 +359,28 @@
 - Los tres `.bat` siguen en **ASCII puro con fin de línea CRLF** (comprobado byte a byte tras cada escritura).
 
 **No comprobado:** el tramo de `publicar.bat` que sí toca git (versión, tag, mezcla y push) y el despliegue real a Firebase: exigen confirmación explícita y publicar fuera de la carpeta, prohibido sin ella. Ninguno de los commits de esta ronda se ha subido: todo queda local.
+
+### 2026-12-07 — La compilacion fallaba al llamarla
+
+**Lo que pidió el usuario:**
+
+> llegado el momento para built, algo fallo
+
+**Lo que decidimos:**
+
+- **No había nada roto en el proyecto.** `npm.cmd run build` compilaba bien: los tres bundles que referencia `public/index.html` existen, hay 8 `.js` en `public/` y 4 en `admin/`, y las claves de Firebase están inyectadas en el bundle.
+- **La causa era cómo se llamaba al build.** En este ordenador PowerShell tiene la ejecución de scripts en `Restricted`, así que `npm` resuelve a `npm.ps1` y se queda con un error de seguridad (`SecurityError: PSSecurityException`). Con `npm.cmd` funciona. Es el mismo motivo por el que todos los scripts del proyecto ya usan `npm.cmd` y por el que existe `arrancar.bat`.
+- **`npm test` también falla, pero a propósito:** es un volcado que pone *"Error: no test specified"* y devuelve código 1. **Estaba antes de este trabajo** y no tiene relación con la seguridad. Los tests reales son `node --test desechables/sanitize.test.mjs` (14 en verde).
+- **Se crea `compilar.bat`** en la raíz, con el mismo patrón que `arrancar.bat` y `parar.bat`: doble clic, compila tienda y panel con `npm.cmd`, y dice si fue bien. Cada compilación guarda su salida en `logs\build-tienda.log` y `logs\build-panel.log`; si falla, imprime solo las líneas de error (el log completo está ahí) en vez de las 45 líneas de avisos de Browserslist.
+- **`compilar.bat` no llama a ningún test**, para no crear una dependencia de `desechables/`: si esa carpeta se borra, el script sigue funcionando.
+- Se documenta en `README.md` (sección *Cómo se compila*) y en `DOCUMENTATION-INDEX.md`.
+
+**Comprobaciones hechas (con salida real):**
+
+- `npm.cmd run build` → *compiled successfully*, salida 0. `npm.cmd run adminen` → igual.
+- `npm run build` en PowerShell → `SecurityError` (`npm.ps1` bloqueado). Confirmado como la causa.
+- `compilar.bat` en la ruta de éxito → resumen limpio, **código de salida 0**.
+- `compilar.bat` en la ruta de fallo (código roto a propósito en `src/index.js`) → aviso claro, muestra `ERROR in ./src/index.js 487:7` y la línea rota, **código de salida 1**. Después se revirtió con `git checkout` y se recompiló: salida 0, 8 bundles, árbol limpio.
+- Ficheros `.bat` en **ASCII puro con CRLF** (67 CRLF, 0 LF suelto, sin BOM).
+
+**No comprobado:** nada de este apartado se ha publicado; sigue sin salir de este ordenador.
