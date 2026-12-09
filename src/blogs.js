@@ -2,6 +2,15 @@ import { getDb } from './firebase-config';
 // Firestore functions will be imported dinámicamente where needed to reduce bundle size
 import { refreshCircularText } from './index.js';
 import { escapeHtml, sanitizeRichHtml } from './js/utils/sanitize.js';
+import { registerContentView, openContentView, goBackFromContent } from './js/content-router.js';
+import { setPageMeta, absoluteUrl, contentUrl } from './js/seo.js';
+
+// Caché de fichas abiertas en la vista dedicada (además de window.allBlogs).
+const blogViewCache = new Map();
+
+function findBlogForView(id) {
+  return (window.allBlogs || []).find((b) => b.id === id) || blogViewCache.get(id);
+}
 
 // Variables para la paginación de blogs
 const BLOGS_PER_PAGE = 4; // Número de blogs a mostrar por página
@@ -357,158 +366,101 @@ function updatePaginationControls(loadMoreBtn, endOfBlogsMsg) {
     }
 }
 
-// Función auxiliar para agregar event listeners a los enlaces "Leer más"
+// Función auxiliar para agregar event listeners a los enlaces "Leer más".
+// Abre la ficha en la vista dedicada (?ficha=), no en un modal.
 function addReadMoreListeners(container, blogs) {
     container.querySelectorAll('.read-more, .blog-card').forEach(link => {
-        // Verificar si el elemento ya tiene un listener para evitar duplicados
         // Remover listener existente si lo hubiera (usando cloneNode)
         const newLink = link.cloneNode(true);
         link.parentNode.replaceChild(newLink, link);
-        
-        // Agregar nuevo listener
+
         newLink.addEventListener('click', async (e) => {
             e.preventDefault();
             const blogId = newLink.dataset.id;
-            
-            // Mostrar indicador de carga
-            const modal = document.getElementById('generic-modal'); // Actualizado para usar el modal genérico
-            const modalBody = document.getElementById('modal-body');
-            
-            // Verificar que los elementos existan antes de usarlos
-            if (!modal || !modalBody) {
-                console.error("Elementos del modal no encontrados en el DOM");
-                return;
-            }
-            
-            // Mostrar el modal con un indicador de carga
-            modal.style.display = 'flex';
-            modalBody.innerHTML = '<div class="loading-indicator" role="status" aria-live="polite">'
-                + '<div class="spinner" aria-hidden="true"></div>'
-                + '<div class="loading-text">Cargando...</div>'
-                + '</div>';
-            // Marcar modal para estilos específicos de blog
-            modal.classList.add('blog-modal');
-            setTimeout(() => {
-                modal.classList.add('visible');
-                // Actualizar el texto circular para el nuevo elemento de carga
-                refreshCircularText();
-            }, 10);
-            
-            try {
-                // Buscar primero el blog en la lista de blogs ya cargados (para eficiencia)
-                let blog = blogs.find(b => b.id === blogId);
-                
-                // Si no tiene contenido completo o no se encontró, obtenerlo de la base de datos
-                if (!blog || !blog.content) {
+
+            // Buscar en las fichas ya cargadas; si falta el contenido, traerlo.
+            let blog = findBlogForView(blogId) || blogs.find(b => b.id === blogId);
+            if (!blog || !blog.content) {
+                try {
                     blog = await fetchBlogById(blogId);
+                } catch (error) {
+                    console.error('No se pudo cargar la ficha:', error);
                 }
-                
-                if (blog) {
-                    showBlogDetail(blog);
-                } else {
-                    throw new Error(`Blog con ID ${blogId} no encontrado`);
-                }
-            } catch (error) {
-                console.error(error);
-                if (modalBody) {
-                    modalBody.innerHTML = `
-                        <div class="error-message">
-                            <h3>Error al cargar el blog</h3>
-                            <p>Lo sentimos, no pudimos cargar el contenido del blog. Por favor, inténtalo de nuevo más tarde.</p>
-                        </div>
-                    `;
-                }
+            }
+
+            if (blog) {
+                blogViewCache.set(blogId, blog);
+                openContentView('ficha', blogId);
             }
         });
     });
 }
 
-// Mostrar detalle del blog
-export function showBlogDetail(blog) {
-  const modal = document.getElementById('generic-modal');
-  const modalBody = document.getElementById('modal-body');
-  const closeModalX = document.getElementById('close-modal');
-  const closeModalBtn = document.getElementById('close-modal-btn');
-  
-  if (!modal || !modalBody || !closeModalX || !closeModalBtn) {
-    console.error("Elementos del modal no encontrados en el DOM.");
-    return;
-  }
-  
-  // Verificar que blog existe antes de acceder a sus propiedades
-  if (!blog) {
-    console.error("Se intentó mostrar un blog que no existe");
-    return;
-  }
-  
-  // Obtener el contenido del disclaimer principal
+// Vista dedicada de ficha/blog (lectura, no modal).
+function renderBlogFullView(blog) {
+  const view = document.getElementById('blog-full-view');
+  if (!view) return;
+
   const mainDisclaimer = document.querySelector('.disclaimer-content span');
-  const disclaimerText = mainDisclaimer ? mainDisclaimer.innerHTML : 
-      '<p>Información solo con fines informativos. Consulta con un profesional de la salud antes de cualquier uso.</p>';
-  
-  modalBody.innerHTML = `
-    <div class="modal-blog-header">
-        <h2>${escapeHtml(blog.title)}  <button class="disclaimer-btn" title="Declinación de responsabilidad">
+  const disclaimerText = mainDisclaimer ? mainDisclaimer.innerHTML :
+    '<p>Información solo con fines informativos. Consulta con un profesional de la salud antes de cualquier uso.</p>';
+
+  view.innerHTML = `
+    <div class="blog-full-inner">
+      <button type="button" class="btn-back" data-action="back">
+        <i class="bi bi-arrow-left"></i> Volver a las fichas
+      </button>
+      <article class="blog-full-article">
+        <header class="blog-full-header">
+          <h1 id="blog-full-title">${escapeHtml(blog.title)}</h1>
+          <button class="disclaimer-btn" title="Declinación de responsabilidad">
             <i class="bi bi-exclamation-triangle"></i>
-        </button></h2>
-    </div>
-    <div class="modal-disclaimer-container" style="display: none;">
-        <p>${disclaimerText}</p>
-    </div>
-    <p>${escapeHtml(blog.excerpt)}</p>
-    <div class="blog-detail-photo">
-        <img src="${escapeHtml(blog.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(blog.title)}" class="blog-detail-image" />
-    </div>
-    <div class="blog-content">
-        ${sanitizeRichHtml(blog.content) || 'Contenido no disponible'}
-    </div>
-  `;
-  
-  // Función para cerrar el modal
-  const close = () => {
-    modal.classList.remove('visible');
-    // Limpiar marcador de estilo específico para blogs
-    modal.classList.remove('blog-modal');
-    // Esperar a que termine la animación antes de ocultar completamente
-    setTimeout(() => {
-      modal.style.display = 'none';
-    }, 300); // Debe coincidir con la duración de la transición en CSS
-    
-    // Remover los event listeners para evitar duplicados
-    closeModalX.removeEventListener('click', close);
-    closeModalBtn.removeEventListener('click', close);
-    window.removeEventListener('click', closeOutside);
-  };
-  
-  // Función para cerrar al hacer clic fuera
-  const closeOutside = (event) => {
-    if (event.target === modal) {
-      close();
-    }
-  };
-  
-  // Agregar evento para el declinador de responsabilidad
-  const disclaimerBtn = modalBody.querySelector('.disclaimer-btn');
-  const disclaimerContainer = modalBody.querySelector('.modal-disclaimer-container');
-  
+          </button>
+        </header>
+        <div class="modal-disclaimer-container" style="display: none;">
+          <p>${disclaimerText}</p>
+        </div>
+        <div class="blog-full-photo">
+          <img src="${escapeHtml(blog.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(blog.title)}" decoding="async" fetchpriority="high" width="760" height="428" />
+        </div>
+        <p class="blog-full-excerpt">${escapeHtml(blog.excerpt || '')}</p>
+        <div class="blog-content">
+          ${sanitizeRichHtml(blog.content) || 'Contenido no disponible'}
+        </div>
+      </article>
+    </div>`;
+
+  const back = view.querySelector('[data-action="back"]');
+  if (back) {
+    back.addEventListener('click', () => goBackFromContent('fichas'));
+    back.focus({ preventScroll: true });
+  }
+
+  const disclaimerBtn = view.querySelector('.disclaimer-btn');
+  const disclaimerContainer = view.querySelector('.modal-disclaimer-container');
   if (disclaimerBtn && disclaimerContainer) {
     disclaimerBtn.addEventListener('click', () => {
-        disclaimerContainer.style.display = 
-            disclaimerContainer.style.display === 'none' ? 'block' : 'none';
+      disclaimerContainer.style.display =
+        disclaimerContainer.style.display === 'none' ? 'block' : 'none';
     });
   }
-  
-  // Mostrar el modal y agregar clase visible para la animación
-  modal.style.display = 'flex';
-    // Marcar modal para estilos específicos de blog
-    modal.classList.add('blog-modal');
-  // Usar setTimeout para asegurar que se aplique la transición
-  setTimeout(() => {
-    modal.classList.add('visible');
-  }, 10);
-  
-  // Agregar event listeners para cerrar
-  closeModalX.addEventListener('click', close);
-  closeModalBtn.addEventListener('click', close);
-  window.addEventListener('click', closeOutside);
+}
+
+// Registra la vista dedicada de ficha en el router compartido (?ficha=).
+export function initBlogRouting() {
+  registerContentView('ficha', {
+    viewId: 'blog-full-view',
+    render: (id) => {
+      const blog = findBlogForView(id);
+      if (!blog) return false;
+      renderBlogFullView(blog);
+      setPageMeta({
+        title: `${blog.title} | La que tomo Yo!`,
+        description: String(blog.excerpt || '').slice(0, 160),
+        image: absoluteUrl(blog.image_path || './asset/img/logo_gris.jpeg'),
+        url: contentUrl('ficha', blog.id)
+      });
+      return true;
+    }
+  });
 }

@@ -1,0 +1,348 @@
+/* Arquitectura híbrida: quick view (modal) + vista completa (URL propia). */
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Vista completa ---------- */
+.product-full-view {
+  padding: 2rem 0 4rem;
+  background: var(--bg);
+}
+
+.product-full-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem 0;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+}
+
+.btn-back:hover,
+.btn-back:focus-visible {
+  text-decoration: underline;
+}
+
+.product-full-header {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.product-full-media img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+}
+
+.product-full-summary h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  color: var(--text);
+}
+
+.product-full-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.product-full-description {
+  margin-top: 2rem;
+  line-height: 1.8;
+  color: var(--text);
+}
+
+.product-full-description img {
+  max-width: 100%;
+  height: auto;
+}
+
+.related-herbs {
+  margin-top: 2rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1.5rem;
+}
+
+.related-herbs h3 {
+  margin: 0 0 1rem;
+  color: var(--text);
+}
+
+.herb-reading {
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius);
+  margin-bottom: 0.75rem;
+  background: var(--surface);
+}
+
+.herb-reading summary {
+  cursor: pointer;
+  padding: 0.9rem 1rem;
+  font-weight: 600;
+  color: var(--primary);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.herb-reading summary::-webkit-details-marker {
+  display: none;
+}
+
+.herb-reading summary::after {
+  content: '\25BE';
+  flex: none;
+}
+
+.herb-reading[open] summary::after {
+  content: '\25B4';
+}
+
+.herb-reading-body {
+  padding: 0 1rem 1rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.herb-reading-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+.herb-full-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.herb-full-link:hover,
+.herb-full-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---------- Quick view ---------- */
+.quick-view {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) 1fr;
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.quick-view-media img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+}
+
+.quick-view-info h2 {
+  margin: 0 0 0.5rem;
+}
+
+.quick-view-desc {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0.75rem 0 1rem;
+}
+
+/* ---------- Botones de acción: una sola forma ---------- */
+/* Pedir · Compartir · Ver ficha comparten alto, padding, radio y hover. */
+.quick-view-actions,
+.product-full-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.quick-view-actions {
+  grid-column: 1 / -1;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.quick-view-actions > *,
+.product-full-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin: 0;
+  min-height: 44px;
+  padding: 0.7rem 1.25rem;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color 0.18s ease, color 0.18s ease,
+    border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+/* En quick view y vista completa los botones vuelven al flujo normal:
+   .product-pedir-btn es absoluto porque en las tarjetas se superpone a la imagen. */
+.quick-view-actions .product-pedir-btn,
+.product-full-actions .product-pedir-btn {
+  position: static;
+  inset: auto;
+}
+
+/* Pedir = CTA principal. */
+.quick-view-actions > .product-pedir-btn,
+.product-full-actions > .product-pedir-btn {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+}
+
+/* Compartir y Ver ficha = secundarios (contorno). */
+.quick-view-actions > .btn,
+.quick-view-actions > .btn-share,
+.product-full-actions > .btn,
+.product-full-actions > .btn-share {
+  background: transparent;
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  width: auto;
+  margin: 0;
+}
+
+/* Hover igual para todos: elevación sutil + oscurecido. */
+.quick-view .quick-view-actions > *:hover,
+.product-full-view .product-full-actions > *:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+  filter: brightness(0.94);
+}
+
+/* Los secundarios se rellenan al pasar el mouse. */
+.quick-view .quick-view-actions > .btn:hover,
+.quick-view .quick-view-actions > .btn-share:hover,
+.product-full-view .product-full-actions > .btn:hover,
+.product-full-view .product-full-actions > .btn-share:hover {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+}
+
+.quick-view .quick-view-actions > *:focus-visible,
+.product-full-view .product-full-actions > *:focus-visible {
+  outline: 3px solid var(--secondary-color);
+  outline-offset: 2px;
+}
+
+/* ---------- Vista dedicada de ficha/blog ---------- */
+.blog-full-view {
+  padding: 2rem 0 4rem;
+  background: var(--bg);
+}
+
+.blog-full-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.blog-full-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.blog-full-header h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  color: var(--text);
+}
+
+.blog-full-photo img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+  margin: 1rem 0;
+}
+
+.blog-full-excerpt {
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+.blog-full-view .blog-content {
+  line-height: 1.8;
+  color: var(--text);
+}
+
+.blog-full-view .blog-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 768px) {
+  .product-full-header {
+    grid-template-columns: 1fr;
+  }
+
+  .quick-view {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .quick-view-media img {
+    max-height: 320px;
+    width: 100%;
+  }
+
+  /* En mobile la barra se apila y cada acción ocupa el ancho para ser fácil de tocar. */
+  .quick-view-actions,
+  .product-full-actions {
+    gap: 0.5rem;
+  }
+
+  .quick-view-actions > *,
+  .product-full-actions > * {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+
+  .blog-full-header h1 {
+    font-size: 1.6rem;
+  }
+}

@@ -1,14 +1,17 @@
 import { getDb } from './firebase-config';
 import { renderLandingCategorySections } from './products';
-import { renderBlogs } from './blogs';
-import { showProductDetail } from './products';
+import { renderBlogs, initBlogRouting } from './blogs';
+import { initProductRouting } from './products';
+import { initContentRouter } from './js/content-router.js';
 import { getCart, subscribe as subscribeCart, clearCart, removeFromCart, updateQuantity } from './js/cart.js';
 import { escapeHtml } from './js/utils/sanitize.js';
 
 import './scss/main.scss';
 
 import './styles/notifications.css';
-import { initTheme, applyTheme } from './js/theme-switcher';
+import { applyTheme } from './js/theme-switcher';
+import { initThemeSchedule } from './js/theme-schedule';
+import { initModalA11y } from './js/modal-a11y';
 
 // Exponer applyTheme globalmente para debugging en consola
 window.applyTheme = applyTheme;
@@ -348,42 +351,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// Función para verificar parámetros de URL al cargar la página
+// Función para verificar parámetros de URL al cargar la página.
+// ?mezcla= abre la vista completa del producto y ?ficha= la de una ficha/blog.
 function checkURLParameters(products, blogs) {
-  // Obtener los parámetros de la URL
-  const urlParams = new URLSearchParams(window.location.search);
-  const mezclaId = urlParams.get('mezcla');
-  
-  if (mezclaId) {
-    // Buscar la mezcla con ese ID
-    const product = products.find(p => p.id === mezclaId);
-    
-    if (product) {
-      // Mostrar el modal con la mezcla encontrada
-      showProductDetail(product, blogs);
-    } else {
-      console.error('Mezcla no encontrada con ID:', mezclaId);
-    }
-  }
+  initProductRouting(products, blogs);
+  initBlogRouting();
+  initContentRouter();
 }
 
 // Cargar datos cuando el DOM esté listo
 document.addEventListener('DOMContentLoaded', async () => {
-  // Inicializar tema automáticamente según la fecha
-  const month = new Date().getMonth() + 1; // 1-12
-  const day = new Date().getDate();
-  
-  let selectedTheme = 'default';
-  if (month === 12) {
-    selectedTheme = 'navidad';
-  } else if (month === 10 && day >= 22) {
-    selectedTheme = 'halloween';
-  } else if ((month === 5 && day >= 18 && day <= 25) || (month === 7 && day === 9) || (month === 4 && day ===2) || month === 6 && day === 20) {
-    selectedTheme = 'patrios';
-  }
-  
-  console.log(`Aplicando tema: ${selectedTheme} (mes: ${month}, día: ${day})`);
-  applyTheme(selectedTheme);
+  // El script inline ya aplicó el tema antes del primer paint. Acá se refresca
+  // el calendario desde Firestore y se programa el cambio de medianoche.
+  initThemeSchedule();
+  initModalA11y();
 
   try {
     // Inicializar texto circular en elementos de carga
@@ -417,24 +398,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Configurar filtrado pasando ambos arrays
     setupFilters(products, window.allBlogs);
     
-  // Verificar parámetros en la URL
-  checkURLParameters(products, window.allBlogs);
-
-    // Verificar si hay un ID en la URL
-    const path = window.location.pathname;
-    console.log('Current path:', path); // Para debugging
-    const match = path.match(/\/#mezclas\/([^\/]+)/);
-    if (match) {
-      const productId = match[1];
-      console.log('Product ID from URL:', productId); // Para debugging
-      const product = products.find(p => p.id === productId);
-      if (product) {
-        console.log('Product found:', product); // Para debugging
-        showProductDetail(product, window.allBlogs);
-      } else {
-        console.error('Producto no encontrado con ID:', productId);
-      }
-    }
+    // Verificar parámetros en la URL (?mezcla= / ?ficha=)
+    checkURLParameters(products, window.allBlogs);
   } catch (error) {
     console.error("Error loading data:", error);
   }

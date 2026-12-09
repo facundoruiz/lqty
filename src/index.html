@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="default">
+<html lang="es" data-theme="default" data-theme-intensity="subtle">
 
 <head>
     <meta charset="UTF-8">
@@ -23,11 +23,128 @@
     <meta name="twitter:image" content="https://laquetomoyo.web.app/asset/img/logo.png">
     <meta name="theme-color" content="#fcf0e3">
     <meta name="description" content="Descubre nuestra variedad de mezclas de hierbas naturales">
+    <link rel="canonical" href="https://laquetomoyo.web.app/">
+
+    <!-- Tema estacional sin flash: resuelve antes del primer paint con caché o calendario por defecto. -->
+    <script>
+      (function () {
+        var DEFAULT_SCHEDULE = <%= themeScheduleDefault %>;
+        var CACHE_KEY = 'app.themeSchedule.v1';
+        var TZ = 'America/Argentina/Buenos_Aires';
+        var THEMES = ['default', 'patrios', 'comerciales', 'navidad', 'halloween'];
+        var META = {
+          default: '#fcf0e3',
+          patrios: '#ffffff',
+          comerciales: '#0b1020',
+          navidad: '#fffdf7',
+          halloween: '#0d0b12'
+        };
+
+        function dateKey(now) {
+          try {
+            var parts = new Intl.DateTimeFormat('en-CA', {
+              timeZone: TZ,
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit'
+            }).formatToParts(now);
+            var values = {};
+            for (var i = 0; i < parts.length; i++) values[parts[i].type] = parts[i].value;
+            return values.year + '-' + values.month + '-' + values.day;
+          } catch (error) {
+            return now.getFullYear() + '-' +
+              String(now.getMonth() + 1).padStart(2, '0') + '-' +
+              String(now.getDate()).padStart(2, '0');
+          }
+        }
+
+        function parseDate(value) {
+          var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+          if (!match) return null;
+          return {
+            month: Number(match[2]),
+            day: Number(match[3]),
+            key: match[1] + '-' + match[2] + '-' + match[3]
+          };
+        }
+
+        function isActive(season, today) {
+          var start = parseDate(season.start_date);
+          var end = parseDate(season.end_date);
+          if (!start || !end) return false;
+
+          if (season.recurring) {
+            var current = Number(today.slice(5, 7)) * 100 + Number(today.slice(8, 10));
+            var startKey = start.month * 100 + start.day;
+            var endKey = end.month * 100 + end.day;
+            return startKey <= endKey
+              ? current >= startKey && current <= endKey
+              : current >= startKey || current <= endKey;
+          }
+
+          return today >= start.key && today <= end.key;
+        }
+
+        function resolve(schedule, now) {
+          var today = dateKey(now);
+          var matches = [];
+
+          for (var i = 0; i < schedule.length; i++) {
+            var season = schedule[i];
+            if (!season || season.active === false || THEMES.indexOf(season.theme) === -1) continue;
+            if (isActive(season, today)) matches.push(season);
+          }
+
+          matches.sort(function (a, b) {
+            var priorityA = Number(a.priority) || 0;
+            var priorityB = Number(b.priority) || 0;
+            if (priorityB !== priorityA) return priorityB - priorityA;
+            // A igual prioridad gana la fecha única sobre la recurrente.
+            return (b.recurring ? 0 : 1) - (a.recurring ? 0 : 1);
+          });
+
+          var season = matches[0] || null;
+          return {
+            theme: season ? season.theme : 'default',
+            intensity: season && season.intensity === 'festive' ? 'festive' : 'subtle'
+          };
+        }
+
+        var schedule = DEFAULT_SCHEDULE;
+        try {
+          var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          var list = cached && (Array.isArray(cached) ? cached : cached.schedule);
+          if (Array.isArray(list) && list.length) schedule = list;
+        } catch (error) {}
+
+        var result = resolve(schedule, new Date());
+
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var preview = params.get('preview_theme');
+          if (preview && THEMES.indexOf(preview) !== -1) {
+            result.theme = preview;
+            result.intensity = params.get('preview_intensity') === 'festive' ? 'festive' : 'subtle';
+          }
+        } catch (error) {}
+
+        var root = document.documentElement;
+        root.setAttribute('data-theme', result.theme);
+        root.setAttribute('data-theme-intensity', result.intensity);
+        root.style.colorScheme = result.theme === 'halloween' || result.theme === 'comerciales' ? 'dark' : 'light';
+
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', META[result.theme] || META.default);
+      })();
+    </script>
     <!-- Fuentes (carga no bloqueante) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" as="style" onload="this.rel='stylesheet'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <!-- Firebase (SDK y datos) -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com">
     <!-- Bootstrap icons (carga no bloqueante) -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" as="style" onload="this.rel='stylesheet'">
@@ -51,7 +168,7 @@
     <header>
         <div class="container">
             <div class="logo">
-                <img src="https://laquetomoyo.web.app/asset/img/logo.png" alt="Logo La que tomo Yo!" class="logo-img">
+                <img src="./asset/img/logo.png" alt="Logo La que tomo Yo!" class="logo-img">
                 <h1>La que tomo <span> Yo!</span></h1>
             </div>
             <button class="mobile-menu-toggle" aria-label="Abrir menú">
@@ -133,7 +250,7 @@
                             <div class="herb-showcase">
                               
                                 <div class="showcase-item active">
-                                   <img src="https://laquetomoyo.web.app/asset/img/logo.png" alt="Logo La que tomo Yo!" class="logo-img">
+                                   <img src="./asset/img/logo.png" alt="Logo La que tomo Yo!" class="logo-img">
                                    <!-- <span class="lqt"> La que tomo <span class="yo">Yo!</span></span> -->
                                 </div>
                              
@@ -172,6 +289,12 @@
             <div class="loading"></div>
         </div>
 
+        <!-- Vista completa de producto (URL propia ?mezcla=). Se llena desde products.js -->
+        <section id="product-full-view" class="product-full-view" hidden aria-labelledby="product-full-title"></section>
+
+        <!-- Vista dedicada de ficha/blog (URL propia ?ficha=). Se llena desde blogs.js -->
+        <section id="blog-full-view" class="blog-full-view" hidden aria-labelledby="blog-full-title"></section>
+
         <section class="section blogs" id="fichas">
             <div class="container">
                 <h2 class="section-title">Fichas</h2>
@@ -194,9 +317,9 @@
         </section>
     </main>
     <!-- Modal genérico -->
-    <div id="generic-modal" class="modal" style="display: none;">
+    <div id="generic-modal" class="modal" style="display: none;" aria-hidden="true">
         <div class="modal-content">
-            <span class="close" id="close-modal">&times;</span>
+            <span class="close" id="close-modal" data-modal-close role="button" tabindex="0" aria-label="Cerrar">&times;</span>
             <div id="modal-body"></div>
             <div class="modal-footer">
                 <button id="close-modal-btn" class="btn">Cerrar</button>
@@ -205,8 +328,9 @@
     </div>
 
     <!-- Modal elegir presentación (30gr / 50gr) para mezclas -->
-    <div id="gramos-modal" class="modal" style="display: none;">
+    <div id="gramos-modal" class="modal" style="display: none;" aria-hidden="true">
       <div class="modal-content gramos-modal-content">
+        <span class="close" id="close-gramos-modal" data-modal-close role="button" tabindex="0" aria-label="Cerrar">&times;</span>
         <p id="gramos-modal-text" class="gramos-modal-text">¿Llevás <strong id="gramos-product-title"></strong> una bolsita de: 30gr o 50gr?</p>
         <div class="gramos-actions">
           <button type="button" class="btn gramos-btn" data-gramos="30"><i class="bi bi-upc"></i> 30gr</button>
@@ -216,9 +340,9 @@
     </div>
 
     <!-- Modal canasto / checkout -->
-    <div id="cart-modal" class="modal" style="display: none;">
+    <div id="cart-modal" class="modal" style="display: none;" aria-hidden="true">
         <div class="modal-content cart-modal-content">
-            <span class="close" id="close-cart-modal">&times;</span>
+            <span class="close" id="close-cart-modal" data-modal-close role="button" tabindex="0" aria-label="Cerrar">&times;</span>
             <div id="cart-modal-body"></div>
             <div class="modal-footer" id="cart-modal-footer"></div>
         </div>
@@ -270,7 +394,7 @@
             <div class="footer-content">
                 <div class="footer-logo">
                     <div class="logo">
-                        <img src="https://laquetomoyo.web.app/asset/img/logo.png" alt="Logo La que tomo Yo!" class="logo-asset">
+                        <img src="./asset/img/logo.png" alt="Logo La que tomo Yo!" class="logo-asset">
                         <h1>La que tomo <span> Yo!</span></h1>
                     </div>
                     <p>¡Bienestar Natural en Cada Sorbo!</p>

@@ -1,6 +1,8 @@
 import { getDb } from "./firebase-config";
 import { addToCart } from "./js/cart.js";
 import { escapeHtml, sanitizeRichHtml } from "./js/utils/sanitize.js";
+import { registerContentView, openContentView, goBackFromContent } from "./js/content-router.js";
+import { setPageMeta, absoluteUrl, contentUrl } from "./js/seo.js";
 
 function isMezcla(product) {
   const cat = (product.category_name || product.category || '').toLowerCase();
@@ -15,11 +17,13 @@ function openGramosModal(product, onChoose) {
   if (titleEl) titleEl.textContent = product.title || product.name || 'este producto';
   modal.style.display = 'flex';
   modal.classList.add('visible');
+  const closeBtn = modal.querySelector('#close-gramos-modal');
   const close = () => {
     modal.style.display = 'none';
     modal.classList.remove('visible');
     modal.querySelectorAll('.gramos-btn').forEach(btn => btn.removeEventListener('click', handler));
     modal.removeEventListener('click', backdrop);
+    if (closeBtn) closeBtn.removeEventListener('click', close);
   };
   function handler(e) {
     const btn = e.target.closest('.gramos-btn');
@@ -33,6 +37,7 @@ function openGramosModal(product, onChoose) {
   }
   modal.querySelectorAll('.gramos-btn').forEach(btn => btn.addEventListener('click', handler));
   modal.addEventListener('click', backdrop);
+  if (closeBtn) closeBtn.addEventListener('click', close);
 }
 
 // Helper functions to get Firebase functions from CDN
@@ -62,6 +67,7 @@ function buildCarouselDescription(product) {
 }
 
 function attachProductCardListeners(container, products, blogs) {
+  const origin = container.id || null;
   container.querySelectorAll('.product-card').forEach((card) => {
     const productId = card.dataset.id;
     const product = products.find((p) => p.id === productId);
@@ -80,8 +86,14 @@ function attachProductCardListeners(container, products, blogs) {
     }
     card.addEventListener('click', (e) => {
       if (e.target.closest('.product-pedir-btn')) return;
-      if (product) showProductDetail(product, blogs);
+      if (product) showProductQuickView(product, blogs, origin);
       else if (productId) console.error('Producto no encontrado con ID:', productId);
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.target.closest('.product-pedir-btn')) return;
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (product) showProductQuickView(product, blogs, origin);
     });
   });
 }
@@ -92,9 +104,9 @@ function buildGridSectionHtml(category, products, sectionId, titleId) {
     .map((product) => {
       const categoryLabel = product.category || product.category_name || 'Sin categoría';
       return `
-            <div class="product-card" data-id="${escapeHtml(product.id)}" data-category="${escapeHtml(categoryLabel)}">
+            <div class="product-card" data-id="${escapeHtml(product.id)}" data-category="${escapeHtml(categoryLabel)}" role="button" tabindex="0" aria-label="Ver detalle de ${escapeHtml(product.title)}">
               <div class="product-image">
-                <img src="${escapeHtml(product.image_path || 'asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" />
+                <img src="${escapeHtml(product.image_path || 'asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" loading="lazy" decoding="async" width="300" height="200" />
                 <div class="product-tag">${escapeHtml(categoryLabel)}</div>
                 <button type="button" class="product-pedir-btn" data-id="${escapeHtml(product.id)}" aria-label="Agregar al canasto" title="Pedir">
                   <i class="bi bi-basket"></i> Pedir
@@ -130,9 +142,9 @@ function buildCarouselSectionHtml(category, products, sectionId, titleId) {
       const categoryLabel = product.category || product.category_name || 'Sin categoría';
       const description = buildCarouselDescription(product);
       return `
-        <div class="carousel-item" data-id="${escapeHtml(product.id)}">
+        <div class="carousel-item" data-id="${escapeHtml(product.id)}" role="button" tabindex="0" aria-label="Ver detalle de ${escapeHtml(product.title)}">
           <div class="carousel-item-image">
-            <img src="${escapeHtml(product.image_path || 'asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" />
+            <img src="${escapeHtml(product.image_path || 'asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" loading="lazy" decoding="async" width="300" height="200" />
             <div class="carousel-item-tag">${escapeHtml(categoryLabel)}</div>
           </div>
           <div class="carousel-item-info">
@@ -250,253 +262,261 @@ export function renderLandingCategorySections(products, categories, blogs) {
         .join('');
     }
     carouselItems.forEach((item) => {
-      item.addEventListener('click', () => {
+      const openItem = () => {
         const productId = item.dataset.id;
         const product = products.find((p) => p.id === productId);
-        if (product) showProductDetail(product, blogs);
+        const origin = section.id || null;
+        if (product) showProductQuickView(product, blogs, origin);
+      };
+      item.addEventListener('click', openItem);
+      item.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        openItem();
       });
     });
     if (n) initializeCarousel(section, n);
   });
 }
 
-export function showProductDetail(product, blogs) {
-      const modal = document.getElementById('generic-modal');
-      const modalBody = document.getElementById('modal-body');
-      const closeModalX = document.getElementById('close-modal');
-      const closeModalBtn = document.getElementById('close-modal-btn');
+// ---------------------------------------------------------------------------
+// Arquitectura híbrida: quick view (modal ligero) + vista completa (URL propia).
+// Los modales quedan solo para decisiones cortas (gramos, canasto, compartir).
+// ---------------------------------------------------------------------------
 
-      if (!modal || !modalBody || !closeModalX || !closeModalBtn) {
-        console.error('Elementos del modal no encontrados en el DOM.');
-        return;
-      }
+// Contexto del último quick view, para volver a él desde el fallback de compartir.
+let quickViewContext = null;
 
-      const mainDisclaimer = document.querySelector('.disclaimer-content-hierbas span');
-      const disclaimerText = mainDisclaimer ? mainDisclaimer.innerHTML : 
-          'La información proporcionada en este sitio web es solo para fines informativos y educativos. No pretende diagnosticar, tratar, curar o prevenir ninguna enfermedad. Consulte siempre con un profesional de la salud calificado antes de usar cualquier producto o tratamiento.';
+function getHerbasDisclaimer() {
+  const el = document.querySelector('.disclaimer-content-hierbas span');
+  return el ? el.innerHTML :
+    'La información proporcionada en este sitio web es solo para fines informativos y educativos. No pretende diagnosticar, tratar, curar o prevenir ninguna enfermedad. Consulte siempre con un profesional de la salud calificado antes de usar cualquier producto o tratamiento.';
+}
 
-      // Mostrar promedio de estrellas justo debajo del título para no distraer
-      const productRatingSummary = getProductRating(product.id);
-      const averageStarsInline = createStarDisplay(productRatingSummary.average);
+function buildRatingSummaryHtml(product) {
+  const summary = getProductRating(product.id);
+  return `
+    <div class="modal-average-rating">
+      <div class="average-stars-inline">${createStarDisplay(summary.average)}</div>
+      <div class="average-text-inline">
+        <span class="average-score-inline">${summary.average}</span>/5
+        <span class="rating-count-inline"> · ${summary.count} ${summary.count === 1 ? 'reseña' : 'reseñas'}</span>
+      </div>
+    </div>`;
+}
 
-      // Construir HTML de blogs relacionados si existen
-      let relatedBlogsHtml = '';
-      if (product.related_blogs && product.related_blogs.length) {
-        relatedBlogsHtml = `
-          <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
-            <h4>Info de las Hierbas:</h4>
-            <ul class="related-blogs-list">
-              ${product.related_blogs.map(blogRef => {
-              // Intentar encontrar el blog completo por ID para asegurar que existe
-              const relatedBlog = blogs.find(b => b.id === (blogRef.id || blogRef)); // Manejar si es objeto o solo ID
-              const blogTitle = relatedBlog ? relatedBlog.title : (blogRef.title || 'Blog no encontrado'); // Usar título de referencia o del blog encontrado
-              const blogId = relatedBlog ? relatedBlog.id : (blogRef.id || blogRef);
-              // Solo crear enlace si se encontró el blog o se tiene un ID
-              if (relatedBlog || blogRef.id || typeof blogRef === 'string') {
-                 return `<li><a href="#" class="related-blog-link" data-blog-id="${escapeHtml(blogId)}">${escapeHtml(blogTitle)}</a></li>`;
-              }
-              return `<li>${escapeHtml(blogTitle)} (ID: ${escapeHtml(blogId)})</li>`; // Mostrar sin enlace si no se puede resolver
-            }).join('')}
-            </ul>
-          </div>
-        `;
-      }
+function wirePedirButton(root, product) {
+  const btn = root.querySelector('.product-pedir-btn');
+  if (!btn) return;
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isMezcla(product)) {
+      openGramosModal(product, (gramos) => addToCart(product, 1, gramos));
+    } else {
+      addToCart(product);
+    }
+  });
+}
 
-      modalBody.innerHTML = `
-        <div class="modal-product-header">
+function wireShareButton(root, product) {
+  const btn = root.querySelector('.btn-share');
+  if (!btn) return;
+  window._currentSharedProduct = product;
+  btn.addEventListener('click', () => shareProduct(product));
+}
+
+function wireDisclaimer(root) {
+  const btn = root.querySelector('.disclaimer-btn');
+  const container = root.querySelector('.modal-disclaimer-container');
+  if (!btn || !container) return;
+  btn.addEventListener('click', () => {
+    container.style.display = container.style.display === 'none' ? 'block' : 'none';
+  });
+}
+
+function initRatingWidgets(root, productId) {
+  const section = root.querySelector('.rating-section');
+  if (!section) return;
+  initializeStarRating(section);
+  fetchProductRating(productId).catch(console.error);
+}
+
+// Quick view: resumen corto en el modal genérico.
+export function showProductQuickView(product, blogs, origin) {
+  const modal = document.getElementById('generic-modal');
+  const modalBody = document.getElementById('modal-body');
+  const closeModalX = document.getElementById('close-modal');
+  const closeModalBtn = document.getElementById('close-modal-btn');
+  if (!modal || !modalBody || !closeModalX || !closeModalBtn) return;
+
+  quickViewContext = { product, blogs, origin: origin || null };
+  const shortText = stripHtml(product.short_description || product.description || '').slice(0, 220);
+
+  modalBody.innerHTML = `
+    <div class="quick-view">
+      <div class="quick-view-media">
+        <img src="${escapeHtml(product.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" loading="lazy" decoding="async" width="340" height="340" />
+      </div>
+      <div class="quick-view-info">
         <h2>${escapeHtml(product.title)}</h2>
-  <div class="product-image">
-  <img src="${escapeHtml(product.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" loading="lazy" decoding="async" width="324" height="200" />
-  </div> 
-          <div class="modal-average-rating">
-            <div class="average-stars-inline">${averageStarsInline}</div>
-            <div class="average-text-inline">
-              <span class="average-score-inline">${productRatingSummary.average}</span>/5
-              <span class="rating-count-inline"> · ${productRatingSummary.count} ${productRatingSummary.count === 1 ? 'reseña' : 'reseñas'}</span>
-            </div>
-          </div>
-          <div class="modal-actions">
+        ${buildRatingSummaryHtml(product)}
+        <p class="quick-view-desc">${escapeHtml(shortText) || 'Descubre las propiedades de esta mezcla.'}</p>
+      </div>
+      <div class="quick-view-actions">
+        <button type="button" class="product-pedir-btn product-pedir-btn--cta" data-id="${escapeHtml(product.id)}" aria-label="Agregar al canasto" title="Pedir">
+          <i class="bi bi-basket"></i> Pedir
+        </button>
+        <button type="button" class="btn-share" data-product-id="${escapeHtml(product.id)}">
+          <i class="bi bi-share"></i> Compartir
+        </button>
+        <button type="button" class="btn btn-primary" data-action="full-view">
+          <i class="bi bi-book"></i> Ver ficha completa
+        </button>
+      </div>
+    </div>`;
+
+  wirePedirButton(modalBody, product);
+  wireShareButton(modalBody, product);
+
+  const close = () => {
+    modal.classList.remove('visible');
+    setTimeout(() => { modal.style.display = 'none'; }, 300);
+    closeModalX.removeEventListener('click', close);
+    closeModalBtn.removeEventListener('click', close);
+    window.removeEventListener('click', closeOutside);
+  };
+  const closeOutside = (event) => { if (event.target === modal) close(); };
+
+  const fullBtn = modalBody.querySelector('[data-action="full-view"]');
+  if (fullBtn) {
+    fullBtn.addEventListener('click', () => {
+      close();
+      openProductFullView(product, blogs, quickViewContext.origin);
+    });
+  }
+
+  modal.style.display = 'flex';
+  setTimeout(() => modal.classList.add('visible'), 10);
+  closeModalX.addEventListener('click', close);
+  closeModalBtn.addEventListener('click', close);
+  window.addEventListener('click', closeOutside);
+
+  fetchProductRating(product.id).catch(console.error);
+}
+
+// ---------------------------------------------------------------------------
+// Vista completa con URL propia (?mezcla=).
+// ---------------------------------------------------------------------------
+
+let routingProducts = [];
+let routingBlogs = [];
+
+function buildRelatedHerbsHtml(product, blogs) {
+  if (!product.related_blogs || !product.related_blogs.length) return '';
+  const items = product.related_blogs.map((ref) => {
+    const id = ref.id || ref;
+    const blog = blogs.find((b) => b.id === id);
+    const title = blog ? blog.title : (ref.title || 'Ficha');
+    const body = blog
+      ? (sanitizeRichHtml(blog.content || blog.excerpt) || 'Contenido no disponible')
+      : 'Contenido no disponible';
+    return `
+      <details class="herb-reading">
+        <summary>${escapeHtml(title)}</summary>
+        <div class="herb-reading-body">
+          ${body}
+          <button type="button" class="herb-full-link" data-action="open-ficha" data-ficha-id="${escapeHtml(id)}">
+            Ver ficha dedicada <i class="bi bi-arrow-right"></i>
+          </button>
+        </div>
+      </details>`;
+  }).join('');
+  return `
+    <section class="related-herbs">
+      <h3>Info de las Hierbas</h3>
+      ${items}
+    </section>`;
+}
+
+function renderProductFullView(product, blogs) {
+  const view = document.getElementById('product-full-view');
+  if (!view) return;
+  view.innerHTML = `
+    <div class="product-full-inner">
+      <button type="button" class="btn-back" data-action="back">
+        <i class="bi bi-arrow-left"></i> Volver al catálogo
+      </button>
+      <div class="product-full-header">
+        <div class="product-full-media">
+          <img src="${escapeHtml(product.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" decoding="async" fetchpriority="high" width="340" height="340" />
+        </div>
+        <div class="product-full-summary">
+          <h1 id="product-full-title">${escapeHtml(product.title)}</h1>
+          ${buildRatingSummaryHtml(product)}
+          <div class="product-full-actions">
+            <button type="button" class="product-pedir-btn product-pedir-btn--cta" data-id="${escapeHtml(product.id)}" aria-label="Agregar al canasto" title="Pedir">
+              <i class="bi bi-basket"></i> Pedir
+            </button>
             <button class="btn-share" data-product-id="${escapeHtml(product.id)}">
               <i class="bi bi-share"></i> Compartir
             </button>
-            <button type="button" class="product-pedir-btn" data-id="${escapeHtml(product.id)}" aria-label="Agregar al canasto" title="Pedir">
-                  <i class="bi bi-basket"></i> Pedir
-                </button>
           </div>
-        </div> 
-        <p>${sanitizeRichHtml(product.description) || 'Descripción no disponible.'}</p>
-        <button class="disclaimer-btn" title="Declinación de responsabilidad">
-          <i class="bi bi-exclamation-triangle"></i> Descargo de responsabilidad
-        </button>
-        <div class="modal-disclaimer-container" style="display: none;">
-          ${disclaimerText}
         </div>
-        ${relatedBlogsHtml}
-        ${createRatingSection(product.id)}
-        <div id="blog-content-in-product" style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; display: none;">
-          <h4>Detalle de la Hierba:</h4>
-          <div id="blog-content-container"></div>
-          <button class="btn" id="close-blog-content">Cerrar detalle</button>
-        </div>
-      `;
-    // Agregar evento para el declinador de responsabilidad
-    const disclaimerBtn = modalBody.querySelector('.disclaimer-btn');
-    const disclaimerContainer = modalBody.querySelector('.modal-disclaimer-container');
-    
-    if (disclaimerBtn && disclaimerContainer) {
-      disclaimerBtn.addEventListener('click', () => {
-          disclaimerContainer.style.display = 
-              disclaimerContainer.style.display === 'none' ? 'block' : 'none';
+      </div>
+      <div class="product-full-description">${sanitizeRichHtml(product.description) || 'Descripción no disponible.'}</div>
+      <button class="disclaimer-btn" title="Declinación de responsabilidad">
+        <i class="bi bi-exclamation-triangle"></i> Descargo de responsabilidad
+      </button>
+      <div class="modal-disclaimer-container" style="display: none;">${getHerbasDisclaimer()}</div>
+      ${buildRelatedHerbsHtml(product, blogs)}
+      ${createRatingSection(product.id)}
+    </div>`;
+
+  const back = view.querySelector('[data-action="back"]');
+  if (back) {
+    back.addEventListener('click', () => closeProductFullView());    back.focus({ preventScroll: true });
+  }
+  wirePedirButton(view, product);
+  wireShareButton(view, product);
+  wireDisclaimer(view);
+  initRatingWidgets(view, product.id);
+
+  view.querySelectorAll('[data-action="open-ficha"]').forEach((btn) => {
+    btn.addEventListener('click', () => openContentView('ficha', btn.dataset.fichaId));
+  });
+}
+
+export function openProductFullView(product, blogs, origin) {
+  if (blogs) routingBlogs = blogs;
+  openContentView('mezcla', product.id, { origin: origin || null });
+}
+
+export function closeProductFullView() {
+  goBackFromContent('productos');
+}
+
+// Registra la vista completa de producto en el router compartido (?mezcla=).
+export function initProductRouting(products, blogs) {
+  routingProducts = products || [];
+  routingBlogs = blogs || [];
+  registerContentView('mezcla', {
+    viewId: 'product-full-view',
+    render: (id) => {
+      const product = routingProducts.find((p) => p.id === id);
+      if (!product) return false;
+      renderProductFullView(product, routingBlogs);
+      setPageMeta({
+        title: `${product.title} | La que tomo Yo!`,
+        description: stripHtml(product.short_description || product.description || '').slice(0, 160),
+        image: absoluteUrl(product.image_path || './asset/img/logo_gris.jpeg'),
+        url: contentUrl('mezcla', product.id)
       });
+      return true;
     }
-      // Agregar evento para el botón de compartir
-    const shareBtn = modalBody.querySelector('.btn-share');
-    if (shareBtn) {
-      // Guardar el producto actual en una variable global para poder accederlo al volver
-      window._currentSharedProduct = product;
-      
-      shareBtn.addEventListener('click', () => {
-        shareProduct(product);
-      });
-    }
-  
-    // Función para cerrar el modal
-    const close = () => {
-      modal.classList.remove('visible');
-      // Esperar a que termine la animación antes de ocultar completamente
-      setTimeout(() => {
-        modal.style.display = 'none';
-        
-        // Limpiar listeners de blogs relacionados al cerrar
-        modalBody.querySelectorAll('.related-blog-link').forEach(link => {
-          // Clonar y reemplazar para remover listeners anónimos previos si existen
-          link.replaceWith(link.cloneNode(true)); 
-        });
-      }, 300); // Debe coincidir con la duración de la transición en CSS
-      
-      // Remover los event listeners para evitar duplicados
-      closeModalX.removeEventListener('click', close);
-      closeModalBtn.removeEventListener('click', close);
-      window.removeEventListener('click', closeOutside);
-    };
-  
-    // Función para cerrar al hacer clic fuera
-    const closeOutside = (event) => {
-      if (event.target === modal) {
-        close();
-      }
-    };
-  
-    // Añadir listeners para los enlaces de blogs relacionados DESPUÉS de setear innerHTML
-    modalBody.querySelectorAll('.related-blog-link').forEach(link => {
-      link.addEventListener('click', (e) => {
-        e.preventDefault();
-        const blogId = link.dataset.blogId;
-        const relatedBlog = blogs.find(b => b.id === blogId);
+  });
+}
 
-        const blogContentDiv = document.getElementById('blog-content-in-product');
-        const blogContentContainer = document.getElementById('blog-content-container');
-
-        if (!blogContentDiv || !blogContentContainer) {
-          console.error('Elementos para mostrar blog no encontrados en el DOM');
-          return;
-        }
-
-        // Rellenar contenido
-        if (relatedBlog) {
-          blogContentContainer.innerHTML = `
-            <div class="blog-card">
-              <h2>${escapeHtml(relatedBlog.title)}</h2>
-              <p>${sanitizeRichHtml(relatedBlog.excerpt || relatedBlog.content) || 'Contenido no disponible'}</p>
-            </div>
-          `;
-        } else {
-          blogContentContainer.innerHTML = `
-            <div class="blog-card">
-              <div class="no-results">No se pudo encontrar el detalle del blog solicitado</div>
-            </div>
-          `;
-        }
-
-        // Crear/backdrop si no existe. Intentar insertarlo antes del contenedor flotante
-        let backdrop = modal.querySelector('.blog-floating-backdrop');
-        if (!backdrop) {
-          backdrop = document.createElement('div');
-          backdrop.className = 'blog-floating-backdrop';
-          // blogContentDiv puede no ser hijo directo de `modal` -> usar su parentNode
-          const refParent = blogContentDiv.parentNode;
-          try {
-            if (refParent && refParent.contains(blogContentDiv) && modal.contains(refParent)) {
-              refParent.insertBefore(backdrop, blogContentDiv);
-            } else {
-              // fallback seguro
-              modal.appendChild(backdrop);
-            }
-          } catch (err) {
-            // En caso raro de que insertBefore falle, usar appendChild como respaldo
-            modal.appendChild(backdrop);
-            console.warn('Fallo insertBefore para backdrop, se usó appendChild como fallback', err);
-          }
-        }
-
-        // Mostrar backdrop y tarjeta flotante
-        backdrop.classList.add('visible');
-        blogContentDiv.style.display = 'block';
-        // Forzar reflow para activar la transición
-        void blogContentDiv.offsetWidth;
-        blogContentDiv.classList.add('visible');
-
-        // Cerrar al clicar backdrop
-        const handleBackdropClick = (ev) => {
-          if (ev.target === backdrop) {
-            closeBlogFloating();
-          }
-        };
-        backdrop.addEventListener('click', handleBackdropClick);
-
-        // Manejar botón cerrar dentro de la tarjeta
-        const closeButton = document.getElementById('close-blog-content');
-        if (closeButton) {
-          // Reemplazar para evitar listeners duplicados
-          const newClose = closeButton.cloneNode(true);
-          closeButton.parentNode.replaceChild(newClose, closeButton);
-          newClose.addEventListener('click', closeBlogFloating);
-        }
-
-        // Función para cerrar la tarjeta flotante
-        function closeBlogFloating() {
-          blogContentDiv.classList.remove('visible');
-          backdrop.classList.remove('visible');
-          // Esperar transición antes de ocultar
-          setTimeout(() => {
-            blogContentDiv.style.display = 'none';
-            // remover backdrop para limpieza
-            if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-          }, 220);
-          backdrop.removeEventListener('click', handleBackdropClick);
-        }
-      });
-    });
-    // Mostrar el modal con animación
-    modal.style.display = 'flex';
-    // Usar setTimeout para asegurar que se aplique la transición
-    setTimeout(() => {
-      modal.classList.add('visible');
-    }, 10);
-
-    // Inicializar el sistema de calificación con estrellas
-    const ratingSection = modalBody.querySelector('.rating-section');
-    if (ratingSection) {
-        initializeStarRating(ratingSection);
-    // Actualizar promedio real desde Firestore al abrir el modal
-    fetchProductRating(product.id).catch(console.error);
-    }
-  
-    // Agregar listeners para cerrar
-    closeModalX.addEventListener('click', close);
-    closeModalBtn.addEventListener('click', close);
-    window.addEventListener('click', closeOutside);
-  }// Función para compartir producto
   function shareProduct(product) {
     const shareData = {
       title: product.title,
@@ -504,17 +524,13 @@ export function showProductDetail(product, blogs) {
       url: `${window.location.origin}${window.location.pathname}?mezcla=${product.id}`
     };
 
-    // Verificar si el dispositivo soporta la API Web Share
-    if (!navigator.share) {
-      // API de Web Share (dispositivos móviles)
-      navigator.share(shareData)
-        .catch(error => {
-          console.log('Error al compartir:', error);
-          // Si hay un error con la API Web Share, mostrar una notificación o fallback
-          showShareFallback(shareData);
-        });
+    // Usar la API nativa si existe; si falla o no está, mostrar el fallback.
+    if (navigator.share) {
+      navigator.share(shareData).catch((error) => {
+        if (error && error.name === 'AbortError') return;
+        showShareFallback(shareData);
+      });
     } else {
-      // Fallback para navegadores de escritorio
       showShareFallback(shareData);
     }
   }
@@ -523,7 +539,28 @@ export function showProductDetail(product, blogs) {
     // Crear un menú de compartir personalizado con opciones comunes
     const modal = document.getElementById('generic-modal');
     const modalBody = document.getElementById('modal-body');
-    
+    if (!modal || !modalBody) return;
+
+    // Puede invocarse desde la vista completa (modal oculto) o sobre un quick view.
+    const wasOpen = modal.style.display !== 'none';
+    const closeModalX = document.getElementById('close-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const closeFallback = () => {
+      modal.classList.remove('visible');
+      setTimeout(() => { modal.style.display = 'none'; }, 300);
+      if (closeModalX) closeModalX.removeEventListener('click', closeFallback);
+      if (closeModalBtn) closeModalBtn.removeEventListener('click', closeFallback);
+      window.removeEventListener('click', fallbackOutside);
+    };
+    const fallbackOutside = (e) => { if (e.target === modal) closeFallback(); };
+    if (!wasOpen) {
+      modal.style.display = 'flex';
+      setTimeout(() => modal.classList.add('visible'), 10);
+      if (closeModalX) closeModalX.addEventListener('click', closeFallback);
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closeFallback);
+      window.addEventListener('click', fallbackOutside);
+    }
+
     // Guardar el producto actual del modal
     const productId = shareData.url.split('mezcla=')[1];
     
@@ -655,89 +692,38 @@ export function showProductDetail(product, blogs) {
 
    
     
-    // Guardar el evento onclick original del botón de cerrar
-    const closeModalX = document.getElementById('close-modal');
-    const originalXClose = closeModalX.onclick;
-    
-    // Crear un nuevo botón de volver específicamente para el menú de compartir
+    // Botón de volver del menú de compartir.
     const shareMenuBackBtn = document.createElement('button');
     shareMenuBackBtn.className = 'btn btn-back';
     shareMenuBackBtn.textContent = 'Volver';
     shareMenuBackBtn.style.marginTop = '20px';
-    
-    // Añadir el botón de volver al menú de compartir
     const shareMenu = modalBody.querySelector('.share-menu');
-    if (shareMenu) {
-      shareMenu.appendChild(shareMenuBackBtn);
-    }
-    
+    if (shareMenu) shareMenu.appendChild(shareMenuBackBtn);
+
     const handleBackClick = () => {
-      // Restaurar contenido original del modal.
-      // SEGURO TAL COMO ESTÁ: `originalContent` es el innerHTML que este mismo
-      // modal ya mostraba, construido por `showProductDetail` con los campos
-      // saneados (sanitizeRichHtml para el HTML enriquecido, escapeHtml para el
-      // texto plano). Reasignarlo solo devuelve al DOM lo que ya estaba ahí;
-      // "escaparlo" aquí rompería la ficha (se verían las entidades literales).
-      // No "arreglar" esta línea.
+      // Si se abrió desde la vista completa, simplemente cerrar el modal.
+      if (!wasOpen) {
+        closeFallback();
+        return;
+      }
+      // Si se abrió sobre un quick view, restaurarlo y re-cablear sus acciones.
+      // `originalContent` es el innerHTML saneado que ya mostraba el modal;
+      // reasignarlo solo devuelve al DOM lo que ya estaba ahí. No escaparlo.
       modalBody.innerHTML = originalContent;
-    
-      
-      // Restaurar los event listeners de los elementos del contenido original
-      
-      // 1. Restaurar listener para el disclaimer
-      const disclaimerBtn = modalBody.querySelector('.disclaimer-btn');
-      const disclaimerContainer = modalBody.querySelector('.modal-disclaimer-container');
-      if (disclaimerBtn && disclaimerContainer) {
-        disclaimerBtn.addEventListener('click', () => {
-          disclaimerContainer.style.display = 
-              disclaimerContainer.style.display === 'none' ? 'block' : 'none';
+      const ctx = quickViewContext;
+      if (!ctx) return;
+      wirePedirButton(modalBody, ctx.product);
+      wireShareButton(modalBody, ctx.product);
+      wireDisclaimer(modalBody);
+      const fullBtn = modalBody.querySelector('[data-action="full-view"]');
+      if (fullBtn) {
+        fullBtn.addEventListener('click', () => {
+          if (closeModalX) closeModalX.click();
+          openProductFullView(ctx.product, ctx.blogs, ctx.origin);
         });
       }
-        // 2. Restaurar listener para el botón de compartir
-      const shareBtn = modalBody.querySelector('.btn-share');
-      if (shareBtn) {
-        shareBtn.addEventListener('click', () => {
-          // Usar el producto guardado en la variable global para compartir
-          const productToShare = window._currentSharedProduct;
-          shareProduct(productToShare);
-        });
-      }
-      
-      // 3. Restaurar listeners para los blogs relacionados
-      modalBody.querySelectorAll('.related-blog-link').forEach(link => {
-        link.addEventListener('click', (e) => {
-          e.preventDefault();
-          const blogId = link.dataset.blogId;
-          const relatedBlog = blogs.find(b => b.id === blogId);
-          if (relatedBlog) {
-            // Mostrar el blog...
-            const blogContentDiv = document.getElementById('blog-content-in-product');
-            const blogContentContainer = document.getElementById('blog-content-container');
-            
-            if (blogContentDiv && blogContentContainer) {
-              blogContentContainer.innerHTML = `
-                <h3>${escapeHtml(relatedBlog.title)}</h3>
-                <p>${sanitizeRichHtml(relatedBlog.excerpt) || 'Contenido no disponible'}</p>
-              `;
-              blogContentDiv.style.display = 'block';
-              blogContentDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              
-              const closeButton = document.getElementById('close-blog-content');
-              if (closeButton) {
-                const newCloseButton = closeButton.cloneNode(true);
-                closeButton.parentNode.replaceChild(newCloseButton, closeButton);
-                
-                newCloseButton.addEventListener('click', () => {
-                  blogContentDiv.style.display = 'none';
-                });
-              }
-            }
-          }
-        });
-      });
     };
-    
-    // Asignar evento al botón de volver del menú de compartir
+
     shareMenuBackBtn.addEventListener('click', handleBackClick);
     
   
@@ -1307,43 +1293,41 @@ async function fetchProductRating(productId) {
     const count = docs.length;
     const average = count === 0 ? 0 : (docs.reduce((s, r) => s + (r.rating || 0), 0) / count);
 
-    // Actualizar elementos del modal si existen
-    const modal = document.getElementById('generic-modal');
-    if (!modal) return { average: parseFloat(average.toFixed(1)), count };
-    const avgStarsContainers = modal.querySelectorAll('.average-stars, .average-stars-inline');
-    const avgScoreEls = modal.querySelectorAll('.average-score, .average-score-inline');
-    const ratingCountEls = modal.querySelectorAll('.rating-count, .rating-count-inline');
+    // Actualizar el resumen tanto en el quick view (modal) como en la vista completa.
+    const roots = ['generic-modal', 'product-full-view']
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    if (!roots.length) return { average: parseFloat(average.toFixed(1)), count };
 
     const starsHtml = createStarDisplay(parseFloat(average.toFixed(1)));
-    avgStarsContainers.forEach(el => { el.innerHTML = starsHtml; });
-    avgScoreEls.forEach(el => { el.textContent = parseFloat(average.toFixed(1)); });
-    ratingCountEls.forEach(el => {
-      if (el.classList.contains('rating-count-inline')) {
-        el.textContent = ` · ${count} ${count === 1 ? 'reseña' : 'reseñas'}`;
-      } else {
-        el.textContent = `(${count} ${count === 1 ? 'calificación' : 'calificaciones'})`;
-      }
+    roots.forEach((root) => {
+      root.querySelectorAll('.average-stars, .average-stars-inline').forEach(el => { el.innerHTML = starsHtml; });
+      root.querySelectorAll('.average-score, .average-score-inline').forEach(el => { el.textContent = parseFloat(average.toFixed(1)); });
+      root.querySelectorAll('.rating-count, .rating-count-inline').forEach(el => {
+        if (el.classList.contains('rating-count-inline')) {
+          el.textContent = ` · ${count} ${count === 1 ? 'reseña' : 'reseñas'}`;
+        } else {
+          el.textContent = `(${count} ${count === 1 ? 'calificación' : 'calificaciones'})`;
+        }
+      });
     });
 
-    // Si hay reseñas, desplegarlas automáticamente dentro del modal
+    // Si hay reseñas, desplegarlas automáticamente en la vista que corresponda.
     if (count > 0) {
-      const ratingsList = modal.querySelector('.ratings-list');
-      const toggleBtn = modal.querySelector('.btn-toggle-comments');
-      if (ratingsList) {
-        ratingsList.style.display = 'block';
-        ratingsList.innerHTML = '<div class="loading">Cargando reseñas...</div>';
-        try {
-          const html = await createRatingsList(productId);
-          ratingsList.innerHTML = html;
-        } catch (err) {
-          ratingsList.innerHTML = '<div class="no-comments">No se pudieron cargar las reseñas.</div>';
+      const listHtml = await createRatingsList(productId).catch(() => '<div class="no-comments">No se pudieron cargar las reseñas.</div>');
+      roots.forEach((root) => {
+        const ratingsList = root.querySelector('.ratings-list');
+        const toggleBtn = root.querySelector('.btn-toggle-comments');
+        if (ratingsList) {
+          ratingsList.style.display = 'block';
+          ratingsList.innerHTML = listHtml;
         }
-      }
-      if (toggleBtn) {
-        const icon = toggleBtn.querySelector('i');
-        icon.className = 'bi bi-chevron-up';
-        toggleBtn.childNodes[1] && (toggleBtn.childNodes[1].textContent = ' Ocultar reseñas');
-      }
+        if (toggleBtn) {
+          const icon = toggleBtn.querySelector('i');
+          if (icon) icon.className = 'bi bi-chevron-up';
+          toggleBtn.childNodes[1] && (toggleBtn.childNodes[1].textContent = ' Ocultar reseñas');
+        }
+      });
     }
 
     return { average: parseFloat(average.toFixed(1)), count };
