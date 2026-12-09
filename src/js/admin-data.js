@@ -29,6 +29,13 @@ export const addCollectionDoc = async (collectionName, data) => {
   return addDoc(collection(db, collectionName), data);
 };
 
+export const setCollectionDoc = async (collectionName, id, data) => {
+  const db = await getDb();
+  const doc = firestore().doc;
+  const setDoc = firestore().setDoc;
+  return setDoc(doc(db, collectionName, id), data);
+};
+
 export const updateCollectionDoc = async (collectionName, id, data) => {
   const db = await getDb();
   const doc = firestore().doc;

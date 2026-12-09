@@ -8,9 +8,11 @@ html[data-theme="patrios"] {
   --bg: #ffffff;                    /* Blanco puro */
   --text: #1e293b;                  /* Gris oscuro para texto */
   --muted: #64748b;                 /* Gris medio */
-  --primary: #74c0fc;               /* Celeste argentino */
+  --primary: #2b74ad;               /* Celeste argentino accesible sobre blanco */
   --primary-contrast: #ffffff;      /* Blanco para contraste */
-  --accent: #fcd116;                /* Amarillo argentino */
+  --accent: #d9a800;                /* Amarillo argentino legible */
+  --secondary: #3f8fce;
+  color-scheme: light;
   --surface: #f8fafc;               /* Blanco ligeramente grisáceo */
   --border: #e2e8f0;                /* Gris claro para bordes */
 
@@ -23,8 +25,8 @@ html[data-theme="patrios"] {
   --modal-backdrop: rgba(116, 192, 252, 0.85);
 
   /* Gradientes patrios */
-  --gradient-primary: linear-gradient(135deg, #74c0fc 0%, #5bb0f7 100%);
-  --gradient-secondary: linear-gradient(135deg, #fcd116 0%, #f4c842 100%);
+  --gradient-primary: linear-gradient(135deg, #2b74ad 0%, #1f5f91 100%);
+  --gradient-secondary: linear-gradient(135deg, #d9a800 0%, #c99a00 100%);
   --gradient-background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
 
   /* Sombras patrias */
@@ -340,5 +342,24 @@ html[data-theme="patrios"] footer::before {
 
   html[data-theme="patrios"] footer::before {
     display: none;
+  }
+}
+
+/* Intensidad sutil: acento estacional sin decoración permanente. */
+html[data-theme="patrios"][data-theme-intensity="subtle"] {
+  .floating-patriot,
+  header::after,
+  h1::after,
+  h2::after,
+  footer::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  .btn-primary {
+    animation: none;
   }
 }

@@ -46,6 +46,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /theme_schedule/{seasonId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /images_metadata/{docId} {
       allow read, write: if isAdmin();
     }

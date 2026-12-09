@@ -6,7 +6,9 @@ html[data-theme="halloween"] {
   --primary: #ff7a1a;            /* calabaza */
   --primary-contrast: #1a121e;
   --accent: #7e3ff2;             /* púrpura */
+  --secondary: #b57bff;
   --surface: #151026;
+  color-scheme: dark;
   --border: #2a213a;
   --halloween-orange: #ff6b35;
   --halloween-purple: #9d4edd;
@@ -215,5 +217,24 @@ html[data-theme="halloween"] {
     h1::before {
       display: none;
     }
+  }
+}
+
+/* Intensidad sutil: dark theme de temporada, sin emojis fijos ni brillos. */
+html[data-theme="halloween"][data-theme-intensity="subtle"] {
+  body::before,
+  body::after,
+  h1::before,
+  .badge--spooky::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .card::before {
+    display: none;
+  }
+
+  .badge--spooky {
+    animation: none;
   }
 }

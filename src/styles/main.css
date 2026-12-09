@@ -1,17 +1,22 @@
 :root {
-    --primary-color: #c17e3e;
-    --secondary-color: #6a994e;
-    --accent-color: #bc6c25;
-    --background-color: #f8f3e9;
-    --text-color: #333;
-    --light-text: #666;
-    --border-color: #ddd;
-    --card-bg: #fff;
+    /* Alias de compatibilidad: los temas solo redefinen los tokens semánticos. */
+    --primary-color: var(--primary);
+    --secondary-color: var(--secondary);
+    --accent-color: var(--accent);
+    --background-color: var(--bg);
+    --text-color: var(--text);
+    --light-text: var(--muted);
+    --border-color: var(--border);
+    --card-bg: var(--surface);
     --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     --transition: all 0.3s ease;
     --transition-speed: 0.3s ease;
     --border-radius: 8px;
     --site-font: 'Poppins', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+body.modal-open {
+    overflow: hidden;
 }
 
 /* Reset base */
@@ -305,8 +310,6 @@ nav ul li a.active::after {
     font-size: 3.5rem;
     font-weight: 300;
     color: var(--primary-color);
-    opacity: 0;
-    animation: slideInLeft 1s ease-out 0.2s forwards;
 }
 
 .title-emphasis {
@@ -314,8 +317,6 @@ nav ul li a.active::after {
     font-weight: 700;
     color: var(--secondary-color);
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
-    opacity: 0;
-    animation: slideInLeft 1s ease-out 0.4s forwards;
 }
 
 .title-subtitle {
@@ -323,8 +324,6 @@ nav ul li a.active::after {
     font-weight: 400;
     color: var(--accent-color);
     font-style: italic;
-    opacity: 0;
-    animation: slideInLeft 1s ease-out 0.6s forwards;
 }
 
 .hero-description {
@@ -332,15 +331,11 @@ nav ul li a.active::after {
     line-height: 1.8;
     color: var(--light-text);
     max-width: 500px;
-    opacity: 0;
-    animation: fadeInUp 1s ease-out 0.8s forwards;
 }
 
 .hero-features {
     display: flex;
     gap: 2rem;
-    opacity: 0;
-    animation: fadeInUp 1s ease-out 1s forwards;
 }
 
 .feature-item {
@@ -359,8 +354,6 @@ nav ul li a.active::after {
 .hero-cta {
     display: flex;
     gap: 1rem;
-    opacity: 0;
-    animation: fadeInUp 1s ease-out 1.2s forwards;
 }
 
 .btn-hero {

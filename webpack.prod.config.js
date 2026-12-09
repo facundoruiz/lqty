@@ -10,6 +10,7 @@ const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
 
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 const gaMeasurementId = process.env.GA_MEASUREMENT_ID || '';
+const themeScheduleDefault = JSON.stringify(require('./src/data/theme-schedule.default.json'));
 
 module.exports = {
   mode: 'production',
@@ -111,7 +112,10 @@ module.exports = {
       template: './src/index.html',
       filename: 'index.html',
       chunks: ['main'],
-      templateParameters: { GA_MEASUREMENT_ID: gaMeasurementId },
+      templateParameters: {
+        GA_MEASUREMENT_ID: gaMeasurementId,
+        themeScheduleDefault
+      },
       favicon: './src/img/favicon-32x32.png',
       minify: {
         removeAttributeQuotes: false,

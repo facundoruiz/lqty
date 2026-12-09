@@ -21,3 +21,35 @@
 
 /* Importa estilos existentes para migración gradual */
 @import "../styles.css";
+
+/* Transición breve al cambiar de temporada después de la carga. */
+html.theme-transition,
+html.theme-transition body,
+html.theme-transition header,
+html.theme-transition nav,
+html.theme-transition footer,
+html.theme-transition .card,
+html.theme-transition .product-card,
+html.theme-transition .carousel-item {
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+/* Respeta la preferencia del sistema para reducir movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "navidad",
+    "name": "Navidad",
+    "theme": "navidad",
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-31",
+    "recurring": true,
+    "priority": 20,
+    "intensity": "subtle",
+    "active": true
+  },
+  {
+    "id": "halloween",
+    "name": "Halloween",
+    "theme": "halloween",
+    "start_date": "2026-10-22",
+    "end_date": "2026-10-31",
+    "recurring": true,
+    "priority": 30,
+    "intensity": "subtle",
+    "active": true
+  },
+  {
+    "id": "patrios-abril",
+    "name": "Patrios - 2 de abril",
+    "theme": "patrios",
+    "start_date": "2026-04-02",
+    "end_date": "2026-04-02",
+    "recurring": true,
+    "priority": 40,
+    "intensity": "subtle",
+    "active": true
+  },
+  {
+    "id": "patrios-mayo",
+    "name": "Patrios - 18 al 25 de mayo",
+    "theme": "patrios",
+    "start_date": "2026-05-18",
+    "end_date": "2026-05-25",
+    "recurring": true,
+    "priority": 40,
+    "intensity": "subtle",
+    "active": true
+  },
+  {
+    "id": "patrios-junio",
+    "name": "Patrios - 20 de junio",
+    "theme": "patrios",
+    "start_date": "2026-06-20",
+    "end_date": "2026-06-20",
+    "recurring": true,
+    "priority": 40,
+    "intensity": "subtle",
+    "active": true
+  },
+  {
+    "id": "patrios-julio",
+    "name": "Patrios - 9 de julio",
+    "theme": "patrios",
+    "start_date": "2026-07-09",
+    "end_date": "2026-07-09",
+    "recurring": true,
+    "priority": 40,
+    "intensity": "subtle",
+    "active": true
+  }
+]

@@ -67,6 +67,10 @@
           <i class="bi bi-tags"></i>
           <span>Categorías</span>
         </button>
+        <button class="nav-item" data-section="section-themes">
+          <i class="bi bi-calendar-event"></i>
+          <span>Temporadas</span>
+        </button>
         <button class="nav-item" data-section="section-ratings">
           <i class="bi bi-star"></i>
           <span>Comentarios</span>
@@ -368,6 +372,103 @@
                 <p class="field-hint">Define si los productos de esta categoría se muestran en carrusel o en grilla en la página principal.</p>
                 <div class="form-actions">
                   <button class="btn-ghost" type="button" id="category-form-reset">Limpiar</button>
+                  <button class="btn-primary" type="submit">Guardar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="section-themes">
+          <div class="section-header">
+            <div>
+              <h3>Temporadas</h3>
+              <p>Definí qué tema se aplica en cada rango de fechas. Si la temporada se repite, el año se ignora.</p>
+            </div>
+            <div class="section-actions">
+              <button class="btn-ghost" id="btn-seed-themes" type="button">
+                <i class="bi bi-calendar-plus"></i>
+                Cargar temporadas base
+              </button>
+              <button class="btn-primary" id="btn-new-theme" type="button">
+                <i class="bi bi-plus-lg"></i>
+                Nueva temporada
+              </button>
+            </div>
+          </div>
+          <div class="panel-grid">
+            <div class="panel">
+              <h4>Calendario</h4>
+              <div class="table-wrapper">
+                <table class="admin-table" id="themes-table">
+                  <thead>
+                    <tr>
+                      <th>Nombre</th>
+                      <th>Tema</th>
+                      <th>Desde</th>
+                      <th>Hasta</th>
+                      <th>Repite</th>
+                      <th>Prioridad</th>
+                      <th>Intensidad</th>
+                      <th>Estado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="theme-test">
+                <label class="field-label" for="theme-test-date">Probar una fecha</label>
+                <div class="field-row">
+                  <input class="field" type="date" id="theme-test-date" />
+                  <button class="btn-small" type="button" id="btn-test-theme-date">Ver tema</button>
+                </div>
+                <p class="preview-result" id="theme-test-result" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h4 id="theme-form-title">Nueva temporada</h4>
+              <form id="theme-form" class="admin-form">
+                <input type="hidden" name="id" />
+                <label class="field-label">Nombre</label>
+                <input class="field" type="text" name="name" required placeholder="Navidad" />
+                <label class="field-label">Tema</label>
+                <select class="field" name="theme" required></select>
+                <div class="field-row">
+                  <div class="field-col">
+                    <label class="field-label">Desde</label>
+                    <input class="field" type="date" name="start_date" required />
+                  </div>
+                  <div class="field-col">
+                    <label class="field-label">Hasta</label>
+                    <input class="field" type="date" name="end_date" required />
+                  </div>
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" name="recurring" checked />
+                  Se repite todos los años
+                </label>
+                <p class="field-hint">Si se repite, se usan solo día y mes. Los rangos pueden cruzar el año (por ejemplo, 20/12 al 6/1).</p>
+                <div class="field-row">
+                  <div class="field-col">
+                    <label class="field-label">Prioridad</label>
+                    <input class="field" type="number" name="priority" min="0" max="999" step="1" value="10" />
+                  </div>
+                  <div class="field-col">
+                    <label class="field-label">Intensidad</label>
+                    <select class="field" name="intensity">
+                      <option value="subtle">Sutil</option>
+                      <option value="festive">Festivo</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" name="active" checked />
+                  Activa
+                </label>
+                <div class="form-actions">
+                  <button class="btn-ghost" type="button" id="theme-form-reset">Limpiar</button>
                   <button class="btn-primary" type="submit">Guardar</button>
                 </div>
               </form>

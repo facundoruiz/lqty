@@ -7,7 +7,9 @@ html[data-theme="navidad"] {
   --primary: #1a8e4b;         /* Verde pino intenso */
   --primary-contrast: #ffffff;
   --accent: #c0392b;          /* Rojo cereza navideño */
+  --secondary: #b8860b;       /* Dorado legible sobre crema */
   --surface: #fffaf0;         /* Crema cálida */
+  color-scheme: light;
   --border: #fde68a;          /* Dorado suave */
 
   /* Colores navideños adicionales */
@@ -406,5 +408,30 @@ html[data-theme="navidad"] {
     footer::before {
       font-size: 1rem;
     }
+  }
+}
+
+/* Intensidad sutil: paleta navideña y un detalle, sin capas animadas. */
+html[data-theme="navidad"][data-theme-intensity="subtle"] {
+  body::before,
+  body::after,
+  h1::before,
+  h1::after,
+  footer::before,
+  .floating-christmas,
+  .badge::before,
+  .btn--buy::before,
+  .ribbon::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .card::before {
+    display: none;
+  }
+
+  nav::before,
+  .badge {
+    animation: none;
   }
 }

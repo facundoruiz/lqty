@@ -24,21 +24,22 @@
   --shadow-1: 0 1px 2px rgba(0,0,0,.06), 0 1px 1px rgba(0,0,0,.04);
   --shadow-2: 0 8px 24px rgba(0,0,0,.12);
 
-  /* Colores por defecto (tema neutral) */
-  --bg: #ffffff;
-  --text: #1b1b1b;
-  --muted: #6b7280;
-  --primary: #0e9f6e;
+  /* Colores por defecto: misma paleta que la marca actual. */
+  --bg: #f8f3e9;
+  --text: #333333;
+  --muted: #666666;
+  --primary: #c17e3e;
   --primary-contrast: #ffffff;
-  --accent: #f59e0b;
-  --surface: #f8fafc;
-  --border: #e5e7eb;
+  --accent: #bc6c25;
+  --secondary: #6a994e;
+  --surface: #ffffff;
+  --border: #dddddd;
 
   /* Colores de modales por defecto */
   --modal-bg: #ffffff;
-  --modal-text: #1b1b1b;
-  --modal-muted: #6b7280;
-  --modal-surface: #f8fafc;
-  --modal-border: #e5e7eb;
+  --modal-text: #333333;
+  --modal-muted: #666666;
+  --modal-surface: #f8f3e9;
+  --modal-border: #dddddd;
   --modal-backdrop: rgba(0, 0, 0, 0.7);
 }
