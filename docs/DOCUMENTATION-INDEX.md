@@ -10,6 +10,10 @@
    - Cada petición del dueño, lo que se decidió al atenderla y el porqué, con fecha
 4. **Arrancar la web en local:** doble clic en **[arrancar.bat](arrancar.bat)** → abre `http://localhost:8080`
    - Para pararla: **[parar.bat](parar.bat)** · Para compilar sin publicar: **[compilar.bat](compilar.bat)** · Para publicar (pregunta antes de subir): **[publicar.bat](publicar.bat)**
+5. **[DEPLOY.md](DEPLOY.md)** ← CÓMO PUBLICAR Y CSP
+   - Compilar y desplegar tienda, panel y reglas
+   - Verificación después del deploy
+   - CSP en modo reporte y cómo pasarla a bloqueo
 
 El resto de este índice documenta **el sistema de stock** (artículos, recetas y descuentos).
 
