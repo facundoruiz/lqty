@@ -3,7 +3,7 @@ import { getDb } from './firebase-config';
 import { refreshCircularText } from './index.js';
 import { escapeHtml, sanitizeRichHtml } from './js/utils/sanitize.js';
 import { registerContentView, openContentView, goBackFromContent } from './js/content-router.js';
-import { setPageMeta, absoluteUrl, contentUrl } from './js/seo.js';
+import { setPageMeta, setStructuredData, absoluteUrl, contentUrl } from './js/seo.js';
 
 // Caché de fichas abiertas en la vista dedicada (además de window.allBlogs).
 const blogViewCache = new Map();
@@ -454,11 +454,30 @@ export function initBlogRouting() {
       const blog = findBlogForView(id);
       if (!blog) return false;
       renderBlogFullView(blog);
+      const description = String(blog.excerpt || '').slice(0, 160);
+      const image = absoluteUrl(blog.image_path || './asset/img/logo_gris.jpeg');
+      const url = contentUrl('ficha', blog.id);
       setPageMeta({
         title: `${blog.title} | La que tomo Yo!`,
-        description: String(blog.excerpt || '').slice(0, 160),
-        image: absoluteUrl(blog.image_path || './asset/img/logo_gris.jpeg'),
-        url: contentUrl('ficha', blog.id)
+        description,
+        image,
+        url
+      });
+      setStructuredData({
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: blog.title,
+        description,
+        image,
+        url,
+        inLanguage: 'es-AR',
+        author: { '@type': 'Organization', name: 'La que tomo Yo!' },
+        publisher: {
+          '@type': 'Organization',
+          name: 'La que tomo Yo!',
+          logo: { '@type': 'ImageObject', url: absoluteUrl('./asset/img/logo.png') }
+        },
+        datePublished: typeof blog.created_at === 'string' ? blog.created_at : undefined
       });
       return true;
     }

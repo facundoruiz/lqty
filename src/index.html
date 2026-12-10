@@ -23,7 +23,35 @@
     <meta name="twitter:image" content="https://laquetomoyo.web.app/asset/img/logo.png">
     <meta name="theme-color" content="#fcf0e3">
     <meta name="description" content="Descubre nuestra variedad de mezclas de hierbas naturales">
+    <meta property="og:site_name" content="La que tomo Yo!">
+    <meta property="og:locale" content="es_AR">
     <link rel="canonical" href="https://laquetomoyo.web.app/">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://laquetomoyo.web.app/#organizacion",
+            "name": "La que tomo Yo!",
+            "url": "https://laquetomoyo.web.app/",
+            "logo": "https://laquetomoyo.web.app/asset/img/logo.png",
+            "sameAs": [
+              "https://www.instagram.com/laquetomoyo",
+              "https://www.facebook.com/laquetomoyo"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://laquetomoyo.web.app/#sitio",
+            "name": "La que tomo Yo!",
+            "url": "https://laquetomoyo.web.app/",
+            "inLanguage": "es-AR",
+            "publisher": { "@id": "https://laquetomoyo.web.app/#organizacion" }
+          }
+        ]
+      }
+    </script>
 
     <!-- Tema estacional sin flash: resuelve antes del primer paint con caché o calendario por defecto. -->
     <script>
@@ -164,6 +192,7 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <!-- Header -->
     <header>
         <div class="container">
@@ -282,7 +311,7 @@
         </div> -->
     </section>
     
-    <main>
+    <main id="contenido" tabindex="-1">
 
         <!-- Categorías: grillas y carruseles según configuración en admin (Firestore) -->
         <div id="productos" class="landing-category-sections-root">
@@ -352,7 +381,7 @@
     <div id="cart-float" class="cart-float" style="display: none;" aria-hidden="true">
       <button type="button" id="cart-toggle" class="cart-toggle" aria-label="Ver canasto de pedidos" title="Canasto">
         <i class="bi bi-basket"></i>
-        <span id="cart-badge" class="cart-badge">0</span>
+        <span id="cart-badge" class="cart-badge" role="status" aria-live="polite" aria-atomic="true">0</span>
       </button>
     </div>
 

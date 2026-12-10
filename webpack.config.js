@@ -128,6 +128,14 @@ module.exports = {
           from: "./src/site.webmanifest",
           to: "manifest.json",
          
+        },
+        {
+          from: "./src/robots.txt",
+          to: "robots.txt",
+        },
+        {
+          from: "./src/sitemap.xml",
+          to: "sitemap.xml",
         }
       ],
     }),

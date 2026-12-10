@@ -2,7 +2,7 @@ import { getDb } from "./firebase-config";
 import { addToCart } from "./js/cart.js";
 import { escapeHtml, sanitizeRichHtml } from "./js/utils/sanitize.js";
 import { registerContentView, openContentView, goBackFromContent } from "./js/content-router.js";
-import { setPageMeta, absoluteUrl, contentUrl } from "./js/seo.js";
+import { setPageMeta, setStructuredData, absoluteUrl, contentUrl } from "./js/seo.js";
 
 function isMezcla(product) {
   const cat = (product.category_name || product.category || '').toLowerCase();
@@ -506,11 +506,24 @@ export function initProductRouting(products, blogs) {
       const product = routingProducts.find((p) => p.id === id);
       if (!product) return false;
       renderProductFullView(product, routingBlogs);
+      const description = stripHtml(product.short_description || product.description || '').slice(0, 160);
+      const image = absoluteUrl(product.image_path || './asset/img/logo_gris.jpeg');
+      const url = contentUrl('mezcla', product.id);
       setPageMeta({
         title: `${product.title} | La que tomo Yo!`,
-        description: stripHtml(product.short_description || product.description || '').slice(0, 160),
-        image: absoluteUrl(product.image_path || './asset/img/logo_gris.jpeg'),
-        url: contentUrl('mezcla', product.id)
+        description,
+        image,
+        url
+      });
+      setStructuredData({
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: product.title,
+        description,
+        image,
+        url,
+        category: product.category_name || product.category || undefined,
+        brand: { '@type': 'Brand', name: 'La que tomo Yo!' }
       });
       return true;
     }

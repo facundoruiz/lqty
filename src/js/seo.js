@@ -11,6 +11,8 @@
 
 let defaults = null;
 
+const STRUCTURED_DATA_ID = 'page-structured-data';
+
 function getMeta(attr, key) {
   const el = document.querySelector(`meta[${attr}="${key}"]`);
   return el ? el.getAttribute('content') : '';
@@ -91,8 +93,28 @@ export function setPageMeta({ title, description, image, url }) {
   }
 }
 
+/** Inyecta/actualiza los datos estructurados (JSON-LD) de la vista actual. */
+export function setStructuredData(data) {
+  if (!data) return;
+  let script = document.getElementById(STRUCTURED_DATA_ID);
+  if (!script) {
+    script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = STRUCTURED_DATA_ID;
+    document.head.appendChild(script);
+  }
+  // Evita cerrar el <script> si algún texto contiene "</script>".
+  script.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+export function clearStructuredData() {
+  const script = document.getElementById(STRUCTURED_DATA_ID);
+  if (script) script.remove();
+}
+
 export function restoreDefaultMeta() {
   if (!defaults) return;
+  clearStructuredData();
   document.title = defaults.title;
   setMeta('name', 'description', defaults.description);
   setMeta('property', 'og:title', defaults.ogTitle);

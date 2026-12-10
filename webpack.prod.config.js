@@ -192,6 +192,14 @@ module.exports = {
         {
           from: "./src/forbidden.html",
           to: "forbidden.html",
+        },
+        {
+          from: "./src/robots.txt",
+          to: "robots.txt",
+        },
+        {
+          from: "./src/sitemap.xml",
+          to: "sitemap.xml",
         }
       ],
     }),

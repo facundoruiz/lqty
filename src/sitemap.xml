@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sitemap base. Los productos y fichas se sirven desde index.html con
+  ?mezcla=<id> y ?ficha=<id>, así que no se pueden enumerar en build time:
+  sus datos viven en Firestore. Se listan acá cuando haya una generación
+  automática (Cloud Function o script con credenciales).
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://laquetomoyo.web.app/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

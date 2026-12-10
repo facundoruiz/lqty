@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /dashboard.html
+Disallow: /login.html
+Disallow: /register.html
+Disallow: /forbidden.html
+Disallow: /offline.html
+
+Sitemap: https://laquetomoyo.web.app/sitemap.xml
