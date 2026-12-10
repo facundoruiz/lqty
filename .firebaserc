@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "infusionary"
+  },
+  "targets": {
+    "infusionary": {
+      "hosting": {
+        "tienda": [
+          "laquetomoyo"
+        ],
+        "panel": [
+          "infusionary"
+        ]
+      }
+    }
+  }
+}
