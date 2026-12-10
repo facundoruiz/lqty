@@ -136,6 +136,14 @@ module.exports = {
         {
           from: "./src/sitemap.xml",
           to: "sitemap.xml",
+        },
+        {
+          from: "./src/service-worker.js",
+          to: "service-worker.js",
+        },
+        {
+          from: "./src/offline.html",
+          to: "offline.html",
         }
       ],
     }),

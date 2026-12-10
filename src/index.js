@@ -448,3 +448,13 @@ export function refreshCircularText() {
   setTimeout(createCircularText, 100);
 }
 
+
+// Service worker solo en producción (HTTPS). En local no se registra para no
+// cachear el bundle de desarrollo.
+if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch((error) => {
+      console.warn('No se pudo registrar el service worker:', error);
+    });
+  });
+}

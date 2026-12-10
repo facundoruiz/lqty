@@ -3,25 +3,119 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Offline - La que tomo Yo!</title>
-    <link rel="stylesheet" href="./styles.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#fcf0e3">
+    <meta name="robots" content="noindex">
+    <title>Sin conexión - La que tomo Yo!</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="./asset/img/favicon-32x32.png">
+    <style>
+        :root {
+            --primary: #c17e3e;
+            --secondary: #6a994e;
+            --bg: #fcf0e3;
+            --surface: #ffffff;
+            --text: #333333;
+            --muted: #666666;
+            --border: #e6dccd;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 1.5rem;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Poppins', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        .offline-card {
+            width: 100%;
+            max-width: 480px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem 1.75rem;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        .offline-logo {
+            width: 96px;
+            height: auto;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            margin: 0 0 0.75rem;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        p {
+            margin: 0 0 1.5rem;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+        .offline-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            justify-content: center;
+        }
+
+        .offline-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            min-height: 44px;
+            padding: 0.7rem 1.25rem;
+            border: 1.5px solid var(--primary);
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .offline-btn:hover,
+        .offline-btn:focus-visible {
+            filter: brightness(0.94);
+            outline: 3px solid var(--secondary);
+            outline-offset: 2px;
+        }
+
+        .offline-btn--ghost {
+            background: transparent;
+            color: var(--primary);
+        }
+
+        .offline-btn--ghost:hover,
+        .offline-btn--ghost:focus-visible {
+            background: var(--primary);
+            color: #fff;
+        }
+    </style>
 </head>
 
 <body>
-    <div class="container">
-        <header>
-            <div class="logo">
-                <img src="./img/logo.png" alt="Logo La que tomo Yo!" class="logo-img">
-                <h1>La que tomo <span>Yo!</span></h1>
-            </div>
-        </header>
-        <main>
-            <section class="section">
-                <h2 class="section-title">Sin conexión</h2>
-                <p>Lo sentimos, parece que no tienes conexión a internet. Por favor, verifica tu conexión e intenta nuevamente.</p>
-            </section>
-        </main>
+    <div class="offline-card">
+        <img src="./asset/img/logo.png" alt="La que tomo Yo!" class="offline-logo">
+        <h1>Sin conexión</h1>
+        <p>Parece que no tenés internet en este momento. Podés reintentar o volver a la página principal cuando te conectes.</p>
+        <div class="offline-actions">
+            <button type="button" class="offline-btn" onclick="location.reload()">Reintentar</button>
+            <a class="offline-btn offline-btn--ghost" href="./">Ir al inicio</a>
+        </div>
     </div>
 </body>
 
