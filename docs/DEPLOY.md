@@ -59,6 +59,9 @@ firebase.cmd deploy --only firestore:rules --project infusionary
 # Cabeceras de la tienda
 curl.exe -sI https://laquetomoyo.web.app/ | Select-String "content-security|cache-control|x-content-type|referrer-policy|strict-transport"
 
+# La home (URL /) debe responder no-cache, igual que /index.html
+curl.exe -sI https://laquetomoyo.web.app/ | Select-String "cache-control"
+
 # Archivos nuevos
 curl.exe -sI https://laquetomoyo.web.app/service-worker.js
 curl.exe -s https://laquetomoyo.web.app/robots.txt
