@@ -355,7 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ?mezcla= abre la vista completa del producto y ?ficha= la de una ficha/blog.
 function checkURLParameters(products, blogs) {
   initProductRouting(products, blogs);
-  initBlogRouting();
+  initBlogRouting(products);
   initContentRouter();
 }
 

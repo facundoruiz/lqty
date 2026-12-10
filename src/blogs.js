@@ -4,9 +4,13 @@ import { refreshCircularText } from './index.js';
 import { escapeHtml, sanitizeRichHtml } from './js/utils/sanitize.js';
 import { registerContentView, openContentView, goBackFromContent } from './js/content-router.js';
 import { setPageMeta, setStructuredData, absoluteUrl, contentUrl } from './js/seo.js';
+import { buildBreadcrumbs, contentLink } from './js/breadcrumbs.js';
 
 // Caché de fichas abiertas en la vista dedicada (además de window.allBlogs).
 const blogViewCache = new Map();
+
+// Productos cargados en el landing, para enlazar una ficha con sus mezclas.
+let routingProducts = [];
 
 function findBlogForView(id) {
   return (window.allBlogs || []).find((b) => b.id === id) || blogViewCache.get(id);
@@ -396,6 +400,27 @@ function addReadMoreListeners(container, blogs) {
     });
 }
 
+// Mezclas que incluyen esta ficha (según related_blogs/receta del producto).
+function findMixesForBlog(blogId) {
+  return routingProducts.filter((product) => {
+    const refs = product.related_blogs || product.receta || [];
+    return refs.some((ref) => (ref && typeof ref === 'object' ? ref.id : ref) === blogId);
+  });
+}
+
+function buildRelatedMixesHtml(blog) {
+  const mixes = findMixesForBlog(blog.id);
+  if (!mixes.length) return '';
+  const items = mixes
+    .map((product) => `<li>${contentLink('mezcla', product.id, product.title)}</li>`)
+    .join('');
+  return `
+    <section class="blog-related-mixes">
+      <h2>Mezclas que incluyen esta hierba</h2>
+      <ul class="related-mix-list">${items}</ul>
+    </section>`;
+}
+
 // Vista dedicada de ficha/blog (lectura, no modal).
 function renderBlogFullView(blog) {
   const view = document.getElementById('blog-full-view');
@@ -405,11 +430,18 @@ function renderBlogFullView(blog) {
   const disclaimerText = mainDisclaimer ? mainDisclaimer.innerHTML :
     '<p>Información solo con fines informativos. Consulta con un profesional de la salud antes de cualquier uso.</p>';
 
+  const breadcrumbs = buildBreadcrumbs([
+    { label: 'Inicio', href: '#inicio' },
+    { label: 'Fichas', href: '#fichas' },
+    { label: blog.title }
+  ]);
+
   view.innerHTML = `
     <div class="blog-full-inner">
       <button type="button" class="btn-back" data-action="back">
         <i class="bi bi-arrow-left"></i> Volver a las fichas
       </button>
+      ${breadcrumbs}
       <article class="blog-full-article">
         <header class="blog-full-header">
           <h1 id="blog-full-title">${escapeHtml(blog.title)}</h1>
@@ -427,6 +459,7 @@ function renderBlogFullView(blog) {
         <div class="blog-content">
           ${sanitizeRichHtml(blog.content) || 'Contenido no disponible'}
         </div>
+        ${buildRelatedMixesHtml(blog)}
       </article>
     </div>`;
 
@@ -444,10 +477,19 @@ function renderBlogFullView(blog) {
         disclaimerContainer.style.display === 'none' ? 'block' : 'none';
     });
   }
+
+  // Enlaces internos ficha -> mezcla (y futuros enlaces entre vistas).
+  view.querySelectorAll('[data-open-view]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      openContentView(link.dataset.openView, link.dataset.viewId);
+    });
+  });
 }
 
 // Registra la vista dedicada de ficha en el router compartido (?ficha=).
-export function initBlogRouting() {
+export function initBlogRouting(products) {
+  if (Array.isArray(products)) routingProducts = products;
   registerContentView('ficha', {
     viewId: 'blog-full-view',
     render: (id) => {

@@ -55,7 +55,7 @@ function clearContentParams(url) {
 export function openContentView(param, id, { origin = null } = {}) {
   const view = views.get(param);
   if (!view) return;
-  if (view.render(id) === false) return;
+  if (view.render(id, { origin }) === false) return;
   const from = currentParam;
   showOnly(view.viewId);
   currentParam = param;
@@ -99,7 +99,7 @@ export function syncContentRoute() {
   for (const [param, view] of views) {
     const id = params.get(param);
     if (!id) continue;
-    if (view.render(id) === false) continue;
+    if (view.render(id, { origin: state.origin || null }) === false) continue;
     showOnly(view.viewId);
     currentParam = param;
     if (typeof state.scroll === 'number') window.scrollTo(0, state.scroll);

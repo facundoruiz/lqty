@@ -3,6 +3,7 @@ import { addToCart } from "./js/cart.js";
 import { escapeHtml, sanitizeRichHtml } from "./js/utils/sanitize.js";
 import { registerContentView, openContentView, goBackFromContent } from "./js/content-router.js";
 import { setPageMeta, setStructuredData, absoluteUrl, contentUrl } from "./js/seo.js";
+import { buildBreadcrumbs } from "./js/breadcrumbs.js";
 
 function isMezcla(product) {
   const cat = (product.category_name || product.category || '').toLowerCase();
@@ -439,14 +440,21 @@ function buildRelatedHerbsHtml(product, blogs) {
     </section>`;
 }
 
-function renderProductFullView(product, blogs) {
+function renderProductFullView(product, blogs, origin) {
   const view = document.getElementById('product-full-view');
   if (!view) return;
+  const categoryLabel = product.category_name || product.category || 'Mezclas';
+  const breadcrumbs = buildBreadcrumbs([
+    { label: 'Inicio', href: '#inicio' },
+    { label: categoryLabel, href: `#${origin || 'mezclas'}` },
+    { label: product.title }
+  ]);
   view.innerHTML = `
     <div class="product-full-inner">
       <button type="button" class="btn-back" data-action="back">
         <i class="bi bi-arrow-left"></i> Volver al catálogo
       </button>
+      ${breadcrumbs}
       <div class="product-full-header">
         <div class="product-full-media">
           <img src="${escapeHtml(product.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" decoding="async" fetchpriority="high" width="340" height="340" />
@@ -502,10 +510,10 @@ export function initProductRouting(products, blogs) {
   routingBlogs = blogs || [];
   registerContentView('mezcla', {
     viewId: 'product-full-view',
-    render: (id) => {
+    render: (id, options = {}) => {
       const product = routingProducts.find((p) => p.id === id);
       if (!product) return false;
-      renderProductFullView(product, routingBlogs);
+      renderProductFullView(product, routingBlogs, options.origin);
       const description = stripHtml(product.short_description || product.description || '').slice(0, 160);
       const image = absoluteUrl(product.image_path || './asset/img/logo_gris.jpeg');
       const url = contentUrl('mezcla', product.id);

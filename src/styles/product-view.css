@@ -35,6 +35,45 @@
   text-decoration: underline;
 }
 
+/* Migas de pan de las vistas dedicadas. */
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.breadcrumbs li + li::before {
+  content: '/';
+  color: var(--border);
+}
+
+.breadcrumbs a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover,
+.breadcrumbs a:focus-visible {
+  text-decoration: underline;
+}
+
+.breadcrumbs [aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .product-full-header {
   display: grid;
   grid-template-columns: minmax(0, 340px) 1fr;
@@ -313,6 +352,42 @@
 .blog-full-view .blog-content img {
   max-width: 100%;
   height: auto;
+}
+
+/* Mezclas relacionadas al pie de una ficha. */
+.blog-related-mixes {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.blog-related-mixes h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  color: var(--text);
+}
+
+.related-mix-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.related-mix-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.related-mix-link:hover,
+.related-mix-link:focus-visible {
+  text-decoration: underline;
 }
 
 @media (max-width: 768px) {
