@@ -353,6 +353,7 @@ export function showProductQuickView(product, blogs, origin) {
 
   quickViewContext = { product, blogs, origin: origin || null };
   const shortText = stripHtml(product.short_description || product.description || '').slice(0, 220);
+  modal.classList.add('modal--quick-view');
 
   modalBody.innerHTML = `
     <div class="quick-view">
@@ -360,18 +361,20 @@ export function showProductQuickView(product, blogs, origin) {
         <img src="${escapeHtml(product.image_path || './asset/img/logo_gris.jpeg')}" alt="${escapeHtml(product.title)}" loading="lazy" decoding="async" width="340" height="340" />
       </div>
       <div class="quick-view-info">
-        <h2>${escapeHtml(product.title)}</h2>
-        ${buildRatingSummaryHtml(product)}
+        <h2 class="quick-view-title">${escapeHtml(product.title)}</h2>
+        <div class="quick-view-meta">
+          ${buildRatingSummaryHtml(product)}
+          <button type="button" class="btn-share quick-view-share" data-product-id="${escapeHtml(product.id)}" aria-label="Compartir ${escapeHtml(product.title)}" title="Compartir">
+            <i class="bi bi-share"></i><span class="quick-view-share-label">Compartir</span>
+          </button>
+        </div>
         <p class="quick-view-desc">${escapeHtml(shortText) || 'Descubre las propiedades de esta mezcla.'}</p>
       </div>
       <div class="quick-view-actions">
         <button type="button" class="product-pedir-btn product-pedir-btn--cta" data-id="${escapeHtml(product.id)}" aria-label="Agregar al canasto" title="Pedir">
           <i class="bi bi-basket"></i> Pedir
         </button>
-        <button type="button" class="btn-share" data-product-id="${escapeHtml(product.id)}">
-          <i class="bi bi-share"></i> Compartir
-        </button>
-        <button type="button" class="btn btn-primary" data-action="full-view">
+        <button type="button" class="btn btn-secondary" data-action="full-view">
           <i class="bi bi-book"></i> Ver ficha completa
         </button>
       </div>
@@ -382,6 +385,7 @@ export function showProductQuickView(product, blogs, origin) {
 
   const close = () => {
     modal.classList.remove('visible');
+    modal.classList.remove('modal--quick-view');
     setTimeout(() => { modal.style.display = 'none'; }, 300);
     closeModalX.removeEventListener('click', close);
     closeModalBtn.removeEventListener('click', close);
@@ -568,6 +572,7 @@ export function initProductRouting(products, blogs) {
     const closeModalBtn = document.getElementById('close-modal-btn');
     const closeFallback = () => {
       modal.classList.remove('visible');
+      modal.classList.remove('modal--quick-view');
       setTimeout(() => { modal.style.display = 'none'; }, 300);
       if (closeModalX) closeModalX.removeEventListener('click', closeFallback);
       if (closeModalBtn) closeModalBtn.removeEventListener('click', closeFallback);
@@ -604,6 +609,7 @@ export function initProductRouting(products, blogs) {
     
     // Guardar el contenido actual del modal para restaurarlo después
     const originalContent = modalBody.innerHTML;
+    modal.classList.remove('modal--quick-view');
     
     // Crear el contenido del menú de compartir
     modalBody.innerHTML = `
@@ -731,6 +737,7 @@ export function initProductRouting(products, blogs) {
       // `originalContent` es el innerHTML saneado que ya mostraba el modal;
       // reasignarlo solo devuelve al DOM lo que ya estaba ahí. No escaparlo.
       modalBody.innerHTML = originalContent;
+      modal.classList.add('modal--quick-view');
       const ctx = quickViewContext;
       if (!ctx) return;
       wirePedirButton(modalBody, ctx.product);
