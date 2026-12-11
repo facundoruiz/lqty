@@ -25,7 +25,13 @@ function setLandingVisible(visible) {
   });
 }
 
+/** Quita el estado de carga que oculta el landing en enlaces directos. */
+function endRoutePending() {
+  document.documentElement.classList.remove('route-pending');
+}
+
 function showOnly(viewId) {
+  endRoutePending();
   setLandingVisible(false);
   views.forEach(({ viewId: id }) => {
     const el = document.getElementById(id);
@@ -38,6 +44,7 @@ function showOnly(viewId) {
 }
 
 function hideAll() {
+  endRoutePending();
   views.forEach(({ viewId }) => {
     const el = document.getElementById(viewId);
     if (el) el.hidden = true;

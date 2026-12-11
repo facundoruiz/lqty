@@ -53,6 +53,27 @@
       }
     </script>
 
+    <!-- Enlaces directos a una vista (?mezcla= / ?ficha=): ocultar el landing
+         antes del primer paint para no mostrar la home mientras cargan los datos. -->
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        if (!params.get('mezcla') && !params.get('ficha')) return;
+        document.documentElement.classList.add('route-pending');
+        // Respaldo: si los datos no llegan, liberar el landing.
+        window.setTimeout(function () {
+          document.documentElement.classList.remove('route-pending');
+        }, 12000);
+      })();
+    </script>
+    <style>
+      html.route-pending #inicio,
+      html.route-pending #productos,
+      html.route-pending #fichas { display: none !important; }
+      #content-loading { display: none; }
+      html.route-pending #content-loading { display: flex; }
+    </style>
+
     <!-- Tema estacional sin flash: resuelve antes del primer paint con caché o calendario por defecto. -->
     <script>
       (function () {
@@ -312,6 +333,12 @@
     </section>
     
     <main id="contenido" tabindex="-1">
+
+        <!-- Estado de carga de enlaces directos (?mezcla= / ?ficha=). -->
+        <div id="content-loading" class="content-loading" role="status" aria-live="polite">
+            <span class="content-loading-spinner" aria-hidden="true"></span>
+            <p>Cargando contenido…</p>
+        </div>
 
         <!-- Categorías: grillas y carruseles según configuración en admin (Firestore) -->
         <div id="productos" class="landing-category-sections-root">
