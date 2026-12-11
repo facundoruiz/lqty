@@ -87,7 +87,7 @@ etapa segura para detectar orígenes faltantes antes de activarla de verdad.
 
 ```
 default-src 'self';
-script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com https://www.google-analytics.com;
+script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.gstatic.com https://www.googletagmanager.com https://www.google-analytics.com;
 style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net;
 img-src 'self' data: blob: https:;
 font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net;
@@ -98,18 +98,26 @@ base-uri 'self';
 form-action 'self';
 frame-ancestors 'self';
 manifest-src 'self';
-worker-src 'self';
-upgrade-insecure-requests
+worker-src 'self'
 ```
 
 | Directiva | Permite | Por qué |
 | --- | --- | --- |
-| `script-src` | propio, `gstatic.com` (Firebase SDK), GA, inline | SDK de Firebase por módulos, GA4 y el script inline del tema |
+| `script-src` | propio, `gstatic.com` (Firebase SDK), GA, inline y eval | SDK de Firebase por módulos, GA4, script inline del tema y evaluación interna del SDK |
 | `style-src` | propio, Google Fonts, jsDelivr, inline | Fuentes e iconos de Bootstrap |
 | `img-src` | propio, `data:`, `blob:`, cualquier `https:` | Imágenes subidas por el admin y previews base64 |
 | `connect-src` | Google APIs + GA | Firestore, Auth y analítica |
 | `frame-src` | Firebase Auth y Google | Login con popup |
 | `object-src` / `base-uri` / `form-action` / `frame-ancestors` | restringido | Endurecimiento básico |
+
+> **Nota sobre `eval` y WebAssembly:** el SDK de Firebase evalúa cadenas
+> (`long.js`) y compila WebAssembly en algunas rutas de Firestore. Por eso se
+> permiten `'unsafe-eval'` y `'wasm-unsafe-eval'`. La CSP sigue bloqueando
+> scripts de orígenes no autorizados, que es el vector principal de XSS.
+>
+> `upgrade-insecure-requests` no se incluye en report-only porque el navegador
+> la ignora; se agregará al pasar la política a modo bloqueo.
+
 
 ### Cómo revisar violaciones
 
